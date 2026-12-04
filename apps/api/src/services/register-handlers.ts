@@ -7,3 +7,6 @@ import './proposals';
 import './projects';
 import './installation';
 import './quality';
+import './finance';
+import './commission';
+import './maintenance';

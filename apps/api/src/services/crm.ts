@@ -133,9 +133,9 @@ export async function qualifyLead(tx: Executor, actor: Actor, id: string, input:
   if (!t.from.includes(lead.status)) throw ruleViolation(`A ${lead.status} lead cannot be qualified`);
   if (!lead.siteAddress?.trim()) throw ruleViolation('Add the site address before qualifying the lead');
   if (lead.duplicateReviewStatus === 'pending') throw ruleViolation('Resolve the possible-duplicate review before qualifying');
-  await convertLead(tx, actor, lead, input);
+  const created = await convertLead(tx, actor, lead, input);
   const updated = await applyTransition(tx, actor, 'lead', { ...lead, version: input.version ?? lead.version }, 'qualify', { authorized: true });
-  return updated;
+  return { lead: updated, ...created };
 }
 
 async function convertLead(tx: Executor, actor: Actor, lead: typeof s.leads.$inferSelect, input: { accountId?: string | null; accountName?: string | null; contactDesignation?: string | null }) {
@@ -179,7 +179,8 @@ async function convertLead(tx: Executor, actor: Actor, lead: typeof s.leads.$inf
   await audit(tx, actor, { action: 'lead.convert', recordType: 'lead', recordId: lead.id, after: { accountId, matchedExistingAccount: matched, contactId: contact.id, siteId: site.id, opportunity: oppNumber } });
   await logActivity(tx, actor, { recordType: 'lead', recordId: lead.id, type: 'system', subject: `Converted: ${matched ? 'linked to existing' : 'new'} account, opportunity ${oppNumber}` });
   await emit(tx, actor, 'lead.qualified', { recordType: 'lead', recordId: lead.id, payload: leadPayload(lead, { opportunityId: opp.id, opportunityNumber: oppNumber }) });
-  return { accountId, opportunityId: opp.id };
+  const [account] = await tx.select().from(s.accounts).where(eq(s.accounts.id, accountId));
+  return { account, contact, site, opportunity: opp, matchedExistingAccount: matched };
 }
 
 // Generic transition hooks for leads

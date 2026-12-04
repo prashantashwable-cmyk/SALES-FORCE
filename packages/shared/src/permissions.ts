@@ -155,7 +155,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
   sales_manager: pick(
     'approvals.decide', 'reports.sales', 'lead.read_all', 'lead.create', 'lead.update_all', 'lead.assign', 'lead.import', 'lead.export',
     'account.read_all', 'account.create', 'account.update', 'opportunity.read_all', 'opportunity.update', 'activity.create',
-    'survey.read_all', 'survey.request', 'survey.schedule', 'catalog.read', 'quotation.read_all', 'quotation.create', 'quotation.edit',
+    'survey.read_all', 'survey.request', 'survey.schedule', 'survey.review', 'catalog.read', 'quotation.read_all', 'quotation.create', 'quotation.edit',
     'quotation.submit', 'quotation.review', 'quotation.send', 'quotation.view_cost', 'quotation.record_decision', 'partner.read_all',
     'proposal.invite', 'proposal.read_all', 'proposal.select', 'project.read_all', 'project.create', 'document.upload', 'service.create',
   ),

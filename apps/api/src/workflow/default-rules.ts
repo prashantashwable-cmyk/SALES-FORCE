@@ -82,6 +82,8 @@ export const DEFAULT_RULES: DefaultRule[] = [
     ] },
   { key: 'milestone_overdue', name: 'Milestone overdue → escalate to PM', description: 'A project milestone passed its planned end date without completion.', trigger: 'sla.milestone_overdue',
     actions: [{ type: 'escalate', to: 'field:projectManagerId', title: 'Milestone overdue: {{name}} ({{projectNumber}})', channels: ['in_app'] }] },
+  { key: 'project_closed', name: 'Project closed → register assets', description: 'After closure, the service team registers the installed elevators and starts warranty coverage.', trigger: 'project.closed', slaHours: 48,
+    actions: [{ type: 'create_task', assignTo: 'role:service_manager', title: 'Register assets for project {{number}}', completionCriteria: 'Each installed elevator registered with identifier and warranty contract' }] },
   { key: 'workorder_submitted', name: 'Work order submitted → review task', description: 'Ask the project manager to review submitted installation work.', trigger: 'workorder.submitted', slaHours: 24,
     actions: [{ type: 'create_task', assignTo: 'field:projectManagerId', title: 'Review work order {{number}}', completionCriteria: 'Evidence reviewed; work approved or rework requested' }] },
   { key: 'workorder_overdue', name: 'Work order overdue → notify', description: 'Installation task past due date.', trigger: 'sla.workorder_overdue',

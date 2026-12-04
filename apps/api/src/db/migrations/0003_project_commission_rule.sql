@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "commission_rule_id" uuid;

@@ -33,6 +33,7 @@ export const projects = pgTable('projects', {
   contractValue: money('contract_value').notNull(), // incl. tax
   contractNet: money('contract_net').notNull(), // excl. tax
   partnerContractValue: money('partner_contract_value'), // amount agreed with partner
+  commissionRuleId: uuid('commission_rule_id'), // pinned at first commission recognition
   health: text('health').notNull().default('on_track'), // on_track | at_risk | delayed
   holdReason: text('hold_reason'),
   cancelReason: text('cancel_reason'),
