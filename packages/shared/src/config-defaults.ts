@@ -35,6 +35,8 @@ export interface SettingsShape {
   maintenance: { renewalNoticeDays: number[]; defaultVisitsPerYear: number; warrantyMonths: number };
   commission: { defaultTaxRateBps: number };
   document_expiry: { reminderDays: number[] };
+  /** Approval chains by approval type (quotation chains are computed from quotation_approvals). */
+  approval_routing: Record<'partner_selection' | 'variation' | 'project_closure' | 'refund' | 'commission' | 'commission_rule' | 'payment_exception', { role: string; label: string }[]>;
 }
 
 export const DEFAULT_SETTINGS: SettingsShape = {
@@ -103,6 +105,15 @@ export const DEFAULT_SETTINGS: SettingsShape = {
   maintenance: { renewalNoticeDays: [60, 30, 7], defaultVisitsPerYear: 12, warrantyMonths: 12 },
   commission: { defaultTaxRateBps: 1800 },
   document_expiry: { reminderDays: [30, 7] },
+  approval_routing: {
+    partner_selection: [{ role: 'sales_manager', label: 'Sales Manager' }, { role: 'executive', label: 'Owner / Executive' }],
+    variation: [{ role: 'project_manager', label: 'Project Manager' }, { role: 'finance_manager', label: 'Finance Manager' }],
+    project_closure: [{ role: 'finance_manager', label: 'Finance Manager' }, { role: 'executive', label: 'Owner / Executive' }],
+    refund: [{ role: 'finance_manager', label: 'Finance Manager' }, { role: 'executive', label: 'Owner / Executive' }],
+    commission: [{ role: 'finance_manager', label: 'Finance Manager' }],
+    commission_rule: [{ role: 'executive', label: 'Owner / Executive' }],
+    payment_exception: [{ role: 'finance_manager', label: 'Finance Manager' }],
+  },
 };
 
 export type SettingKey = keyof SettingsShape;

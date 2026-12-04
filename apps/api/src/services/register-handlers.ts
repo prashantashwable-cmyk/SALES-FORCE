@@ -3,3 +3,7 @@ import './crm';
 import './surveys';
 import './quotations';
 import './partners';
+import './proposals';
+import './projects';
+import './installation';
+import './quality';

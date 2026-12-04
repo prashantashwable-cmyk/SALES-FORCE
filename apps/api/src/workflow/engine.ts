@@ -128,6 +128,8 @@ export async function closeTasksFor(tx: Executor, actor: Actor, recordType: stri
 export interface NotifyInput {
   userIds?: string[];
   role?: string;
+  /** Notify the active administrators of a partner company. */
+  partnerId?: string | null;
   type: string;
   title: string;
   body?: string;
@@ -141,6 +143,7 @@ export interface NotifyInput {
 export async function notify(tx: Executor, actor: Actor, n: NotifyInput) {
   const ids = new Set(n.userIds ?? []);
   if (n.role) for (const id of await usersWithRole(tx, actor.orgId, n.role)) ids.add(id);
+  if (n.partnerId) for (const id of await partnerAdmins(tx, n.partnerId)) ids.add(id);
   if (!ids.size) return 0;
   const recipients = await tx.select({ id: s.users.id, email: s.users.email, phone: s.users.phone }).from(s.users)
     .where(and(inArray(s.users.id, [...ids]), eq(s.users.status, 'active')));

@@ -35,7 +35,7 @@ export const DEFAULT_INSPECTION_TEMPLATES = [
     item('all_internal', 'Internal quality inspection passed and defects closed'), item('safety_devices', 'Safety gear, overspeed governor and limit switches tested'),
     item('load', 'Load test performed and readings recorded'), item('signage', 'Capacity plate and safety signage installed'),
     item('docs', 'Operation manual and drawings ready for handover') ] },
-  { name: 'Customer walkthrough', inspectionType: 'customer_walkthrough', items: [
+  { name: 'Customer walkthrough', inspectionType: 'handover', items: [
     item('demo', 'Operation demonstrated to customer representative'), item('rescue', 'Emergency rescue procedure explained'),
     item('snags', 'Customer snag list recorded', undefined, false) ] },
 ];

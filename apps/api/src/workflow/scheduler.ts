@@ -79,7 +79,7 @@ const jobs: Record<string, Job> = {
 
   async milestoneOverdue(tx, actor) {
     const list = await rows(tx, sql`select m.id, m.name, m.planned_end, m.owner_id, p.id project_id, p.number project_number, p.project_manager_id, p.partner_id from project_milestones m join projects p on p.id = m.project_id
-      where p.org_id = ${actor.orgId} and p.status in ('planning','in_progress','quality_check') and m.status not in ('completed','skipped') and m.planned_end is not null and m.planned_end < ${isoDate()}`);
+      where p.org_id = ${actor.orgId} and p.status not in ('draft','completed','closed','cancelled','on_hold') and m.status not in ('completed','skipped') and m.planned_end is not null and m.planned_end < ${isoDate()}`);
     for (const r of list) {
       await emit(tx, actor, 'sla.milestone_overdue', { recordType: 'project', recordId: r.project_id, dedupeKey: `milestone_overdue:${r.id}:${r.planned_end}`, payload: { name: r.name, projectNumber: r.project_number, ownerId: r.owner_id ?? r.project_manager_id, projectManagerId: r.project_manager_id, partnerId: r.partner_id } });
     }
@@ -88,7 +88,7 @@ const jobs: Record<string, Job> = {
 
   async workOrderOverdue(tx, actor) {
     const list = await rows(tx, sql`select w.id, w.number, w.due_date, w.partner_id, p.project_manager_id from work_orders w join projects p on p.id = w.project_id
-      where w.org_id = ${actor.orgId} and w.status in ('assigned','accepted','in_progress','blocked','rework_required') and w.due_date is not null and w.due_date < ${isoDate()}`);
+      where w.org_id = ${actor.orgId} and w.status in ('assigned','in_progress','blocked','rework_required') and w.due_date is not null and w.due_date < ${isoDate()}`);
     for (const r of list) {
       await emit(tx, actor, 'sla.workorder_overdue', { recordType: 'work_order', recordId: r.id, dedupeKey: `wo_overdue:${r.id}:${r.due_date}`, payload: { number: r.number, partnerId: r.partner_id, ownerId: r.project_manager_id, projectManagerId: r.project_manager_id } });
     }
