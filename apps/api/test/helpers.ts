@@ -85,7 +85,7 @@ export async function loginOtp(app: FastifyInstance, email: string) {
 /** A small valid PNG whose bytes vary with `seed` (distinct files hash differently). */
 export function png(seed = 0): Buffer {
   const base = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4cf0000000049454e44ae426082', 'hex');
-  return Buffer.concat([base, Buffer.from(`seed:${seed}:${Math.random()}`)]);
+  return Buffer.concat([base, Buffer.from(`seed:${seed}`)]);
 }
 
 export function expectOk(r: Res, label: string) {

@@ -171,7 +171,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     'partner.read_all', 'activity.create', 'document.upload',
   ),
   project_manager: pick(
-    'project.read_own', 'project.create', 'project.manage', 'project.change_request', 'workorder.read_all', 'workorder.manage',
+    'project.read_own', 'project.manage', 'project.change_request', 'workorder.read_all', 'workorder.manage',
     'workorder.review', 'material.manage', 'issue.manage', 'inspection.read_all', 'inspection.schedule', 'defect.manage',
     'handover.manage', 'partner.read_all', 'account.read_all', 'activity.create', 'document.upload', 'reports.project', 'approvals.decide',
   ),

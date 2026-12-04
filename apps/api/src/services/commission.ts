@@ -235,7 +235,9 @@ export async function markPayoutPaid(tx: Executor, actor: Actor, id: string, pay
   requirePerm(actor, 'payout.manage');
   const po = await getVisible<Payout>(tx, actor, 'partner_payout', id, { raw: true });
   if (po.status !== 'pending') throw ruleViolation('Only pending settlements can be marked paid');
-  const updated = await updateVersioned(tx, s.partnerPayouts, id, version, { status: 'paid', paymentRef, paidAt }, actor);
+  if (paidAt > isoDate()) throw ruleViolation('Payment date cannot be in the future');
+  // Business dates are recorded at the start of the day in India Standard Time.
+  const updated = await updateVersioned(tx, s.partnerPayouts, id, version, { status: 'paid', paymentRef, paidAt: new Date(`${paidAt}T00:00:00+05:30`) }, actor);
   await audit(tx, actor, { action: 'payout.paid', recordType: 'partner_payout', recordId: id, after: { paymentRef, paidAt } });
   await notify(tx, actor, { partnerId: po.partnerId, type: 'payout', title: `Settlement ${po.number} recorded as ${po.direction === 'to_partner' ? 'paid to you' : 'received from you'} (${formatINR(po.netAmount)})`, recordType: 'partner_payout', recordId: id });
   return updated;

@@ -15,7 +15,7 @@ export interface ListQuery {
   filters?: Record<string, string>;
 }
 
-function baseConditions(def: ObjectDef, actor: Actor): SQL[] | null {
+export function baseConditions(def: ObjectDef, actor: Actor): SQL[] | null {
   const scope = scopeFor(def.key, actor);
   if (scope === false) return null;
   const cols = getTableColumns(def.table) as Record<string, any>;

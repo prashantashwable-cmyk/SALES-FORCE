@@ -8,7 +8,7 @@ import { audit } from '../lib/audit';
 import { logActivity } from '../lib/activity';
 import { badRequest, forbidden, notFound, ruleViolation } from '../lib/errors';
 import { canEdit, getHooks } from '../lib/hooks';
-import { getVisible, globalSearch, listRecords, resolveRefs, type ListQuery } from '../lib/records';
+import { baseConditions, getVisible, globalSearch, listRecords, resolveRefs, type ListQuery } from '../lib/records';
 import { getObject, OBJECTS } from '../lib/registry';
 import { RELATED } from '../lib/related';
 import { applyTransition, updateVersioned } from '../lib/transition';
@@ -40,8 +40,9 @@ export async function coreRoutes(app: FastifyInstance) {
   // ---- Generic records ------------------------------------------------------
   app.get('/api/records/:object', async (req) => {
     const { object } = req.params as { object: string };
-    getObject(object);
+    const def = getObject(object);
     if (NO_GENERIC_LIST.has(object) && !has(req.actor, 'admin.audit')) throw forbidden();
+    if (!baseConditions(def, req.actor)) throw forbidden('You do not have access to these records');
     return listRecords(getDb(), req.actor, object, parseListQuery(req.query as any));
   });
 
