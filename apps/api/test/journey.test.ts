@@ -392,7 +392,7 @@ describe('Journey 4: payments, commission and project closure', () => {
   it('closes the project only after defects, documents and two approvals', async () => {
     const early = await c.pm.post(`/api/projects/${id.projectId}/request-closure`, { note: 'Ready to close' });
     expect(early.status).toBe(422);
-    const defects = (await c.qa.get(`/api/records/defect?projectId=${id.projectId}`)).body.rows ?? [];
+    const defects = (await c.qa.get(`/api/records/defect?f.projectId=${id.projectId}`)).body.rows ?? [];
     for (const d of defects.filter((x: any) => x.status === 'verified')) expectOk(await c.qa.post(`/api/records/defect/${d.id}/transition`, { action: 'close' }), 'close defect');
     expectOk(await c.pm.upload(`/api/records/project/${id.projectId}/documents`, { name: 'handover.pdf', type: 'application/pdf', data: Buffer.from('%PDF-1.4 handover pack') }, { category: 'handover_document' }), 'handover doc');
     expectOk(await c.pm.post(`/api/projects/${id.projectId}/request-closure`, { note: 'All works complete; balance follows payment schedule' }), 'request closure');
@@ -519,6 +519,7 @@ describe('Security, isolation and failure handling', () => {
     const lead = expectOk(await c.sr.post('/api/leads', { customerName: 'Green Park Villas', mobile: '9700011122', email: 'owner@greenpark.test', customerType: 'individual', siteAddress: 'Kothrud', city: 'Pune', state: 'Maharashtra', source: 'referral' }), 'lead2');
     await c.sr.post(`/api/records/lead/${lead.id}/transition`, { action: 'mark_contacted' });
     const q = expectOk(await c.sr.post(`/api/leads/${lead.id}/qualify`, {}), 'qualify2');
+    id.opp2 = q.opportunity.id;
     expectOk(await c.sr.post('/api/portal-users', { contactId: q.contact.id, email: 'owner@greenpark.test' }), 'portal2');
     const cust2 = await loginOtp(app, 'owner@greenpark.test');
     expect((await cust2.get(`/api/quotations/${id.quotationId}/full`)).status).toBe(404);
@@ -576,5 +577,125 @@ describe('Security, isolation and failure handling', () => {
     expect(asSales.bankAccountNumber === undefined || /\*/.test(String(asSales.bankAccountNumber))).toBe(true);
     const asFinance = expectOk(await c.fm.get(`/api/records/partner/${id.partnerId}`), 'partner as finance').record;
     expect(asFinance.bankAccountNumber).toBe('001122334455');
+  });
+});
+
+describe('Dashboards and reports from live data', () => {
+  it('builds role dashboards whose figures match the underlying records', async () => {
+    const ex = expectOk(await c.ex.get('/api/dashboard'), 'exec dashboard');
+    expect(ex.sections.map((x: any) => x.key)).toEqual(expect.arrayContaining(['sales', 'projects', 'finance', 'service', 'partners']));
+    const fin = ex.sections.find((x: any) => x.key === 'finance');
+    const collected = fin.kpis.find((k: any) => k.key === 'collected_month').value;
+    expect(collected).toBe(id.firstScheduleAmount - 10000_00);
+    const unbilled = fin.kpis.find((k: any) => k.key === 'commission_unbilled').value;
+    expect(unbilled).toBe(0); // everything was billed on the statement
+    for (const sct of ex.sections) for (const k of sct.kpis) expect(k.value === null || Number.isFinite(k.value)).toBe(true);
+
+    const rep = expectOk(await c.sr.get('/api/dashboard'), 'rep dashboard');
+    expect(rep.sections.map((x: any) => x.key)).toEqual(['sales']);
+    expect(rep.sections[0].title).toBe('My sales');
+    expect(rep.myWork).toBeTruthy();
+
+    const partner = expectOk(await c.padmin.get('/api/dashboard'), 'partner dashboard');
+    expect(partner.sections.map((x: any) => x.key)).toEqual(['partner_portal']);
+    expect(partner.myWork).toBeNull();
+    const cust = expectOk(await c.cust.get('/api/dashboard'), 'customer dashboard');
+    expect(cust.sections.map((x: any) => x.key)).toEqual(['customer_portal']);
+  });
+
+  it('runs every report the executive can see, and exports safe CSV', async () => {
+    const list = expectOk(await c.ex.get('/api/reports'), 'reports').rows;
+    expect(list.length).toBeGreaterThanOrEqual(15);
+    for (const r of list) {
+      const out = await c.ex.get(`/api/reports/${r.key}?from=2026-01-01&to=${today}&days=365`);
+      expect(out.status, `${r.key}: ${JSON.stringify(out.body).slice(0, 300)}`).toBe(200);
+      expect(Array.isArray(out.body.rows)).toBe(true);
+    }
+    const coll = expectOk(await c.fm.get(`/api/reports/collections_register?from=2026-01-01&to=${today}`), 'collections');
+    expect(coll.rows.reduce((a: number, r: any) => a + Number(r.amount), 0)).toBe(id.firstScheduleAmount - 10000_00);
+    const csv = await c.fm.get(`/api/reports/collections_register/export.csv?from=2026-01-01&to=${today}`);
+    expect(csv.status).toBe(200);
+    expect(String(csv.body).startsWith('﻿Payment,Payment date')).toBe(true);
+    expect((await c.sr.get('/api/reports')).body.rows).toEqual([]);
+    expect((await c.sr.get('/api/reports/collections_register')).status).toBe(403);
+    expect((await c.padmin.get('/api/reports/partner_performance')).status).toBe(403);
+    const bad = await c.ex.get('/api/reports/collections_register?from=2026-05-01&to=2026-01-01');
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe('Administration', () => {
+  it('manages users with role checks and keeps at least one super admin', async () => {
+    expect((await c.sm.get('/api/admin/users')).status).toBe(403);
+    const u = expectOk(await c.sa.post('/api/admin/users', { name: 'New Rep', email: 'newrep@test.aiec', roleKeys: ['sales_rep'] }), 'create user');
+    expect((await c.sa.post('/api/admin/users', { name: 'Dup', email: 'NEWREP@test.aiec', roleKeys: ['sales_rep'] })).status).toBe(409);
+    expect((await c.sa.post('/api/admin/users', { name: 'Bad', email: 'bad@test.aiec', roleKeys: ['partner_admin'] })).status).toBe(400);
+    const rows = expectOk(await c.sa.get('/api/admin/users?search=new rep'), 'list').rows;
+    expect(rows[0].roles.map((r: any) => r.key)).toEqual(['sales_rep']);
+    expectOk(await c.sa.patch(`/api/admin/users/${u.id}`, { status: 'disabled' }), 'disable');
+    const me = expectOk(await c.sa.get('/api/auth/me'), 'me').user;
+    expect((await c.sa.patch(`/api/admin/users/${me.id}`, { status: 'disabled' })).status).toBe(422);
+  });
+
+  it('validates business settings and records their history', async () => {
+    const bad = await c.sa.put('/api/admin/settings/quotation', { value: { validityDays: 30, defaultPaymentSchedule: [{ name: 'All', percentageBps: 9000, dueDays: 0 }], defaultTerms: { delivery: '', exclusions: '', warranty: '', commercial: '' } }, reason: 'test' });
+    expect(bad.status).toBe(400);
+    expect((await c.sm.put('/api/admin/settings/sla', { value: {}, reason: 'x' })).status).toBe(403);
+    const list = expectOk(await c.sa.get('/api/admin/settings'), 'settings').rows;
+    const sla = list.find((x: any) => x.key === 'sla');
+    expectOk(await c.sa.put('/api/admin/settings/sla', { value: { ...sla.value, leadFirstContactHours: 2 }, reason: 'Faster first contact target' }), 'update sla');
+    const hist = expectOk(await c.sa.get('/api/admin/settings/sla/history'), 'history').rows;
+    expect(hist[0].reason).toBe('Faster first contact target');
+    expect(hist[0].after.leadFirstContactHours).toBe(2);
+  });
+
+  it('edits the permission matrix with guard rails and an audit trail', async () => {
+    const m = expectOk(await c.sa.get('/api/admin/roles'), 'matrix');
+    const partnerRole = m.roles.find((r: any) => r.key === 'partner_admin');
+    expect((await c.sa.put(`/api/admin/roles/${partnerRole.id}/permissions`, { permissions: [...partnerRole.permissions, 'finance.read'], reason: 'test' })).status).toBe(422);
+    const superRole = m.roles.find((r: any) => r.key === 'super_admin');
+    expect((await c.sa.put(`/api/admin/roles/${superRole.id}/permissions`, { permissions: [], reason: 'test' })).status).toBe(422);
+    const rep = m.roles.find((r: any) => r.key === 'sales_rep');
+    expectOk(await c.sa.put(`/api/admin/roles/${rep.id}/permissions`, { permissions: rep.permissions.filter((p: string) => p !== 'quotation.send'), reason: 'Quotations are sent by managers only' }), 'update rep');
+    const audit = expectOk(await c.sa.get(`/api/admin/audit?recordType=role&recordId=${rep.id}`), 'audit').rows;
+    expect(audit[0].after.removed).toEqual(['quotation.send']);
+    expectOk(await c.sa.put(`/api/admin/roles/${rep.id}/permissions`, { permissions: rep.permissions, reason: 'Restore' }), 'restore');
+  });
+
+  it('reports integration and system status from real configuration', async () => {
+    const ints = expectOk(await c.sa.get('/api/admin/integrations'), 'integrations').rows;
+    expect(ints.find((i: any) => i.key === 'email').status).toBe('not_configured');
+    const sys = expectOk(await c.sa.get('/api/admin/system'), 'system');
+    expect(sys.database.up).toBe(true);
+    expect(sys.environment.dataMode).toBe('sample');
+    expect((await c.fm.get('/api/admin/system')).status).toBe(403);
+  });
+});
+
+describe('Offline field sync', () => {
+  it('applies offline changes once, and turns stale edits into conflicts the user resolves', async () => {
+    const sv = expectOk(await c.sr.post('/api/surveys', { opportunityId: id.opp2 }), 'survey');
+    expectOk(await c.sm.post(`/api/surveys/${sv.id}/schedule`, { surveyorId: id.surveyorId, scheduledAt: plusDays(1) }), 'schedule');
+    expectOk(await c.sv.post(`/api/records/survey/${sv.id}/transition`, { action: 'start' }), 'start');
+    const pull = expectOk(await c.sv.get('/api/sync/pull'), 'pull');
+    const cached = pull.surveys.find((x: any) => x.survey.id === sv.id).survey;
+    const op = { clientOpId: 'dev1-op-1', recordType: 'survey', recordId: sv.id, baseVersion: cached.version, payload: { report: { shaftWidthMm: 1500 }, readinessStatus: 'ready' }, createdAt: new Date().toISOString() };
+    const r1 = expectOk(await c.sv.post('/api/sync/push', { operations: [op] }), 'push');
+    expect(r1.results[0].result).toBe('applied');
+    const again = expectOk(await c.sv.post('/api/sync/push', { operations: [op] }), 'replay');
+    expect(again.results[0].duplicate).toBe(true);
+    // a second offline edit made from the old cached copy conflicts instead of overwriting
+    const stale = { ...op, clientOpId: 'dev1-op-2', payload: { report: { shaftWidthMm: 1490 }, observations: 'measured again' } };
+    const r2 = expectOk(await c.sv.post('/api/sync/push', { operations: [stale, { ...op, clientOpId: 'dev1-op-3', baseVersion: r1.results[0].serverVersion, payload: { report: 'not-an-object' } }] }), 'push stale');
+    expect(r2.results[0].result).toBe('conflict');
+    expect(r2.results[0].serverSnapshot.report.shaftWidthMm).toBe(1500);
+    expect(r2.results[1].result).toBe('rejected');
+    const conflicts = expectOk(await c.sv.get('/api/sync/conflicts'), 'conflicts').rows;
+    expect(conflicts.length).toBe(1);
+    expect((await c.sv.post(`/api/sync/conflicts/${conflicts[0].id}/resolve`, { resolution: 'apply_mine', version: cached.version })).status).toBe(409);
+    const res = expectOk(await c.sv.post(`/api/sync/conflicts/${conflicts[0].id}/resolve`, { resolution: 'apply_mine', version: r1.results[0].serverVersion }), 'resolve');
+    expect(res.record.report.shaftWidthMm).toBe(1490);
+    expect((await c.sv.get('/api/sync/conflicts')).body.rows.length).toBe(0);
+    expect((await c.cust.post('/api/sync/push', { operations: [] })).status).toBe(403);
   });
 });

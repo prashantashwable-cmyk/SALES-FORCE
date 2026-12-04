@@ -4,6 +4,17 @@ import { systemActor, type Actor } from '../lib/actor';
 import { audit } from '../lib/audit';
 import { getSetting } from '../lib/settings';
 import { applyTransition } from '../lib/transition';
+import { getHooks } from '../lib/hooks';
+
+/** Scheduler-driven transitions run the same extra/after hooks as user transitions (guards are for user actions). */
+async function systemTransition(tx: Executor, actor: Actor, object: string, row: any, action: string, comment?: string) {
+  const hooks = getHooks(object, action);
+  const body = { comment: comment ?? null };
+  const extra = hooks.extra ? hooks.extra(row, body) : undefined;
+  const updated = await applyTransition(tx, actor, object, row, action, { system: true, authorized: true, comment, extra });
+  if (hooks.after) await hooks.after(tx, actor, row, body, updated);
+  return updated;
+}
 import { addDaysIso, isoDate } from '../lib/util';
 import { emit } from './engine';
 
@@ -49,7 +60,7 @@ const jobs: Record<string, Job> = {
       and status in ('draft','under_review','approval_pending','approved','sent','viewed','negotiation')`);
     for (const r of list) {
       const q = await tx.query.quotations.findFirst({ where: (t, { eq }) => eq(t.id, r.id) });
-      if (q) await applyTransition(tx, actor, 'quotation', q, 'expire', { system: true, authorized: true, comment: `Validity ended on ${r.valid_until}` });
+      if (q) await systemTransition(tx, actor, 'quotation', q, 'expire', `Validity ended on ${r.valid_until}`);
     }
     return list.length;
   },
@@ -58,7 +69,7 @@ const jobs: Record<string, Job> = {
     const list = await rows(tx, sql`select id from partner_proposals where org_id = ${actor.orgId} and status = 'invited' and response_due_at is not null and response_due_at < now()`);
     for (const r of list) {
       const p = await tx.query.partnerProposals.findFirst({ where: (t, { eq }) => eq(t.id, r.id) });
-      if (p) await applyTransition(tx, actor, 'partner_proposal', p, 'expire', { system: true, authorized: true, comment: 'Response deadline passed without a submission' });
+      if (p) await systemTransition(tx, actor, 'partner_proposal', p, 'expire', 'Response deadline passed without a submission');
     }
     return list.length;
   },
@@ -133,8 +144,8 @@ const jobs: Record<string, Job> = {
     for (const r of list) {
       const c = await tx.query.maintenanceContracts.findFirst({ where: (t, { eq }) => eq(t.id, r.id) });
       if (!c) continue;
-      if (r.end_date < today) { await applyTransition(tx, actor, 'maintenance_contract', c, 'expire', { system: true, authorized: true, comment: `Ended on ${r.end_date}` }); continue; }
-      if (r.status === 'active') await applyTransition(tx, actor, 'maintenance_contract', c, 'mark_expiring', { system: true, authorized: true });
+      if (r.end_date < today) { await systemTransition(tx, actor, 'maintenance_contract', c, 'expire', `Ended on ${r.end_date}`); continue; }
+      if (r.status === 'active') await systemTransition(tx, actor, 'maintenance_contract', c, 'mark_expiring');
       const daysLeft = Math.round((Date.parse(r.end_date) - Date.parse(today)) / 86_400_000);
       const bucket = renewalNoticeDays.filter((d) => daysLeft <= d).sort((a, b) => a - b)[0];
       await emit(tx, actor, 'sla.contract_expiring', { recordType: 'maintenance_contract', recordId: r.id, dedupeKey: `contract_expiring:${r.id}:${bucket}`, payload: { number: r.number, endDate: r.end_date, accountId: r.account_id, partnerId: r.partner_id, daysLeft } });
@@ -162,14 +173,23 @@ export async function runScheduledJobs(only?: string[]) {
   const results: Record<string, number | string> = {};
   for (const org of orgs) {
     const actor = systemActor(org.id);
+    const summary: Record<string, number | string> = {};
+    let ok = true;
     for (const [name, job] of Object.entries(jobs)) {
       if (only && !only.includes(name)) continue;
       try {
-        results[`${org.id}:${name}`] = await db.transaction((tx) => job(tx, actor));
+        summary[name] = await db.transaction((tx) => job(tx, actor));
       } catch (e: any) {
-        results[`${org.id}:${name}`] = `error: ${e?.message ?? e}`;
+        ok = false;
+        summary[name] = `error: ${e?.message ?? e}`;
       }
+      results[`${org.id}:${name}`] = summary[name];
     }
+    // Run record for the system health screen.
+    await db.insert(s.integrationLogs).values({
+      orgId: org.id, integration: 'scheduler', direction: 'internal', operation: only ? only.join(',') : 'all', success: ok,
+      summary: JSON.stringify(summary).slice(0, 2000), error: ok ? null : 'One or more jobs failed',
+    });
   }
   return results;
 }

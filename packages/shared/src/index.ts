@@ -6,3 +6,4 @@ export * from './pricing';
 export * from './commission';
 export * from './config-defaults';
 export * from './schemas';
+export * from './setting-schemas';

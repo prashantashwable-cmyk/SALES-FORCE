@@ -149,7 +149,7 @@ export const DEFAULT_PICKLISTS: Record<string, PL> = {
   document_category: pl(['customer_document', 'Customer document'], ['partner_registration', 'Partner registration'], ['licence', 'Licence / verification'],
     ['agreement', 'Agreement'], ['survey_report', 'Site survey report'], ['survey_photo', 'Survey photograph'], ['quotation', 'Quotation'], ['purchase_order', 'Purchase order'],
     ['project_document', 'Project document'], ['installation_evidence', 'Installation evidence'], ['inspection_report', 'Inspection report'], ['invoice', 'Invoice'],
-    ['payment_receipt', 'Payment receipt'], ['warranty_document', 'Warranty document'], ['maintenance_agreement', 'Maintenance agreement'], ['handover_document', 'Handover document'], ['other', 'Other']),
+    ['payment_receipt', 'Payment receipt'], ['customer_acceptance', 'Signed customer acceptance'], ['warranty_document', 'Warranty document'], ['maintenance_agreement', 'Maintenance agreement'], ['handover_document', 'Handover document'], ['other', 'Other']),
   payment_method: pl(['bank_transfer', 'Bank transfer (NEFT/RTGS/IMPS)'], ['upi', 'UPI'], ['cheque', 'Cheque'], ['cash', 'Cash'], ['card', 'Card'], ['gateway', 'Payment gateway']),
   activity_type: pl(['call', 'Call'], ['meeting', 'Meeting'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['site_visit', 'Site visit'], ['note', 'Note']),
 };

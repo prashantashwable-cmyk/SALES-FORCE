@@ -329,10 +329,13 @@ export async function coreRoutes(app: FastifyInstance) {
     const a = req.actor;
     if (a.kind === 'customer') return { rows: [] };
     const conds = [eq(s.users.orgId, a.orgId), eq(s.users.status, 'active'), isNull(s.users.deletedAt)];
-    if (a.kind === 'partner') conds.push(sql`${s.users.id} in (select user_id from partner_user_assignments where active and partner_id in (${sql.join(a.partnerIds.map((x) => sql`${x}`), sql`, `)}))`);
+    if (a.kind === 'partner') {
+      if (!a.partnerIds.length) return { rows: [] };
+      conds.push(sql`${s.users.id} in (select user_id from partner_user_assignments where active and partner_id in (${sql.join(a.partnerIds.map((x) => sql`${x}`), sql`, `)}))`);
+    }
     else conds.push(eq(s.users.userType, 'internal'));
     if (role) conds.push(sql`${s.users.id} in (select ura.user_id from user_role_assignments ura join roles r on r.id = ura.role_id where r.key = ${role})`);
-    if (search) conds.push(sql`${s.users.name} ilike ${'%' + search + '%'}`);
+    if (search) conds.push(sql`${s.users.name} ilike ${'%' + search.replace(/[%_\\]/g, (ch) => `\\${ch}`) + '%'}`);
     const rows = await db.select({ id: s.users.id, name: s.users.name, title: s.users.title, email: s.users.email }).from(s.users).where(and(...conds)).orderBy(asc(s.users.name)).limit(200);
     return { rows };
   });
