@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+storage/
+apps/api/storage/
+*.log
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+.vite/
+*.tsbuildinfo

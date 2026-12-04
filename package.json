@@ -1,0 +1,29 @@
+{
+  "name": "aiec-business-os",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ALL INDIA ELEVATORS COMPANY – AIEC Business OS: CRM, partner marketplace, projects, finance, commission and maintenance on one platform.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @aiec/api & npm run dev --workspace @aiec/web",
+    "build": "npm run build --workspace @aiec/web && npm run build --workspace @aiec/api",
+    "start": "npm run start --workspace @aiec/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace @aiec/shared && npm run test --workspace @aiec/api",
+    "test:e2e": "playwright test --trace off",
+    "db:migrate": "npm run db:migrate --workspace @aiec/api",
+    "db:bootstrap": "npm run db:bootstrap --workspace @aiec/api",
+    "db:seed:sample": "npm run db:seed:sample --workspace @aiec/api",
+    "worker": "npm run worker --workspace @aiec/api"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "data_mode" text DEFAULT 'live' NOT NULL;
