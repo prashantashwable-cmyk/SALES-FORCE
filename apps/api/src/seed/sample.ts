@@ -10,8 +10,6 @@
  *   DATABASE_URL=postgres://…/aiec_sample npm run db:seed:sample
  */
 import { randomBytes } from 'node:crypto';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app';
@@ -152,8 +150,4 @@ export async function loadSample() {
   console.log('\nSample data loaded into organisation "AIEC Demo (SAMPLE DATA)".');
   console.log(`Sign in with any of these at the login page (password: ${process.env.SAMPLE_PASSWORD ? '$SAMPLE_PASSWORD' : password}):`);
   for (const local of ['admin', ...staff.map((x) => x[2]), 'partner-admin', 'technician']) console.log(`  ${local}@${DOMAIN}`);
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  loadSample().then(() => closeDb()).catch(async (e) => { console.error(e instanceof Error ? e.message : e); await closeDb(); process.exit(1); });
 }

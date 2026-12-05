@@ -1,9 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { and, eq, sql } from 'drizzle-orm';
 import { DEFAULT_PICKLISTS, DEFAULT_ROLE_PERMISSIONS, DEFAULT_SETTINGS, PERMISSIONS, ROLES, type RoleKey } from '@aiec/shared';
-import { closeDb, getDb, schema as s, type Executor } from '../db';
+import { getDb, schema as s, type Executor } from '../db';
 import { runMigrations } from '../db/migrate';
 import { hashPassword, passwordProblems } from '../auth/crypto';
 import { DEFAULT_SEQUENCES } from '../lib/numbering';
@@ -110,17 +108,15 @@ export async function bootstrap(opts: BootstrapOptions) {
   });
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  (async () => {
-    await runMigrations();
-    const email = process.env.BOOTSTRAP_ADMIN_EMAIL;
-    if (!email) throw new Error('Set BOOTSTRAP_ADMIN_EMAIL (and optionally BOOTSTRAP_ADMIN_PASSWORD, BOOTSTRAP_ORG_NAME)');
-    const r = await bootstrap({
-      orgName: process.env.BOOTSTRAP_ORG_NAME ?? 'All India Elevators Company', adminEmail: email,
-      adminName: process.env.BOOTSTRAP_ADMIN_NAME ?? 'System Administrator', adminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD || undefined,
-    });
-    console.log(r.created ? 'Organisation created.' : 'Organisation exists; reference data synchronised.');
-    if (r.generatedPassword) console.log(`Super Admin ${email} created with one-time password: ${r.generatedPassword}\nChange it after first sign-in.`);
-    await closeDb();
-  })().catch(async (e) => { console.error(e.message ?? e); await closeDb(); process.exit(1); });
+/** CLI: create (or re-sync) the organisation and first Super Admin from BOOTSTRAP_* variables. */
+export async function bootstrapFromEnv() {
+  await runMigrations();
+  const email = process.env.BOOTSTRAP_ADMIN_EMAIL;
+  if (!email) throw new Error('Set BOOTSTRAP_ADMIN_EMAIL (and optionally BOOTSTRAP_ADMIN_PASSWORD, BOOTSTRAP_ORG_NAME)');
+  const r = await bootstrap({
+    orgName: process.env.BOOTSTRAP_ORG_NAME ?? 'All India Elevators Company', adminEmail: email,
+    adminName: process.env.BOOTSTRAP_ADMIN_NAME ?? 'System Administrator', adminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD || undefined,
+  });
+  console.log(r.created ? 'Organisation created.' : 'Organisation exists; reference data synchronised.');
+  if (r.generatedPassword) console.log(`Super Admin ${email} created with one-time password: ${r.generatedPassword}\nChange it after first sign-in.`);
 }

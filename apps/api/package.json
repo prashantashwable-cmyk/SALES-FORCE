@@ -11,9 +11,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/db/migrate.ts",
-    "db:bootstrap": "tsx src/seed/bootstrap.ts",
-    "db:seed:sample": "tsx src/seed/sample.ts"
+    "db:migrate": "tsx src/cli/migrate.ts",
+    "db:bootstrap": "tsx src/cli/bootstrap.ts",
+    "db:seed:sample": "tsx src/cli/sample.ts"
   },
   "dependencies": {
     "@aiec/shared": "0.1.0",

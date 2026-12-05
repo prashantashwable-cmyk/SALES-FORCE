@@ -1,0 +1,45 @@
+# Production-style stack: PostgreSQL, the API (also serves the web app), and a separate worker.
+# Put secrets in a .env file next to this file (see .env.example); never commit it.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aiec
+      POSTGRES_USER: aiec
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiec -d aiec"]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://aiec:${POSTGRES_PASSWORD}@db:5432/aiec
+      RUN_WORKER_IN_PROCESS: "false"
+      STORAGE_DIR: /data/storage
+    volumes: [storage:/data/storage]
+    ports: ["4000:4000"]   # put a TLS-terminating reverse proxy in front of this
+
+  worker:
+    build: .
+    restart: unless-stopped
+    depends_on: { api: { condition: service_healthy } }
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://aiec:${POSTGRES_PASSWORD}@db:5432/aiec
+      STORAGE_DIR: /data/storage
+      SKIP_MIGRATIONS: "true"
+    volumes: [storage:/data/storage]
+    command: ["node", "dist/worker.js"]
+
+volumes:
+  pgdata:
+  storage:

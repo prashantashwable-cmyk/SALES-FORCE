@@ -13,9 +13,3 @@ export async function runMigrations() {
   if (!folder) throw new Error('Migrations folder not found');
   await migrate(getDb(), { migrationsFolder: folder });
 }
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  runMigrations()
-    .then(async () => { console.log('Migrations applied'); await closeDb(); })
-    .catch(async (e) => { console.error(e); await closeDb(); process.exit(1); });
-}
