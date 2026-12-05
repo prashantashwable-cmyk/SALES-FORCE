@@ -21,6 +21,8 @@ export interface FieldDef {
   filters?: Record<string, string>;
   /** For user/users: restrict to a role. */
   role?: string;
+  /** For user/users: list this partner's active users instead (internal managers assigning partner staff). */
+  partnerId?: string;
   help?: ReactNode;
   placeholder?: string;
   wide?: boolean;
@@ -153,8 +155,8 @@ function FieldInput({ f, value, onChange, disabled }: { f: FieldDef; value: any;
     case 'datetime': return <input id={id} type="datetime-local" className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} />;
     case 'ref': return <RefPicker id={id} object={f.object!} filters={f.filters} value={value || null} onChange={(v) => onChange(v ?? '')} disabled={disabled} />;
     case 'refs': return <MultiRefPicker object={f.object!} filters={f.filters} value={value ?? []} onChange={onChange} disabled={disabled} />;
-    case 'user': return <UserPicker id={id} role={f.role} value={value || null} onChange={(v) => onChange(v ?? '')} disabled={disabled} />;
-    case 'users': return <MultiUserPicker role={f.role} value={value ?? []} onChange={onChange} disabled={disabled} />;
+    case 'user': return <UserPicker id={id} role={f.role} partnerId={f.partnerId} value={value || null} onChange={(v) => onChange(v ?? '')} disabled={disabled} />;
+    case 'users': return <MultiUserPicker role={f.role} partnerId={f.partnerId} value={value ?? []} onChange={onChange} disabled={disabled} />;
     default: return <input id={id} type={f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : f.type === 'password' ? 'password' : 'text'} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder={f.placeholder} autoComplete={f.type === 'password' ? 'new-password' : undefined} />;
   }
 }
@@ -218,12 +220,12 @@ function MultiRefPicker({ object, value, onChange, filters, disabled }: { object
   );
 }
 
-export function useDirectory(role?: string) {
-  return useQuery({ queryKey: ['directory', role], queryFn: () => api.get<{ rows: { id: string; name: string; title: string | null; email: string }[] }>('/api/directory/users', { role }), staleTime: 60_000 });
+export function useDirectory(role?: string, partnerId?: string) {
+  return useQuery({ queryKey: ['directory', role, partnerId], queryFn: () => api.get<{ rows: { id: string; name: string; title: string | null; email: string }[] }>('/api/directory/users', { role, partnerId }), staleTime: 60_000 });
 }
 
-export function UserPicker({ id, role, value, onChange, disabled }: { id?: string; role?: string; value: string | null; onChange: (v: string | null) => void; disabled?: boolean }) {
-  const dir = useDirectory(role);
+export function UserPicker({ id, role, partnerId, value, onChange, disabled }: { id?: string; role?: string; partnerId?: string; value: string | null; onChange: (v: string | null) => void; disabled?: boolean }) {
+  const dir = useDirectory(role, partnerId);
   return (
     <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} disabled={disabled}>
       <option value="">{dir.isLoading ? 'Loading…' : dir.data?.rows.length ? 'Select a person…' : 'No eligible users'}</option>
@@ -232,8 +234,8 @@ export function UserPicker({ id, role, value, onChange, disabled }: { id?: strin
   );
 }
 
-function MultiUserPicker({ role, value, onChange, disabled }: { role?: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
-  const dir = useDirectory(role);
+function MultiUserPicker({ role, partnerId, value, onChange, disabled }: { role?: string; partnerId?: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
+  const dir = useDirectory(role, partnerId);
   return (
     <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 p-2">
       {dir.isLoading && <div className="text-xs text-slate-500">Loading…</div>}

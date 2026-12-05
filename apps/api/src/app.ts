@@ -100,11 +100,15 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   const here = path.dirname(fileURLToPath(import.meta.url));
   const webDist = [path.resolve(here, '../../web/dist'), path.resolve(here, '../web/dist')].find((p) => existsSync(p));
   if (webDist) {
-    await app.register(fastifyStatic, { root: webDist, wildcard: false });
+    // wildcard: files are resolved per request, so a rebuilt web app is served without a restart.
+    await app.register(fastifyStatic, { root: webDist, wildcard: true, index: false });
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith('/api/')) return reply.status(404).send({ error: { code: 'not_found', message: 'Not found' } });
-      return reply.sendFile('index.html');
+      // A missing hashed asset is a real 404, not the app shell (avoids serving HTML as JavaScript).
+      if (req.url.startsWith('/assets/')) return reply.status(404).send('Not found');
+      return reply.header('cache-control', 'no-cache').sendFile('index.html');
     });
+    app.get('/', (_req, reply) => reply.header('cache-control', 'no-cache').sendFile('index.html'));
   }
   return app;
 }

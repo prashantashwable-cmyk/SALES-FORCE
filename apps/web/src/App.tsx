@@ -6,6 +6,11 @@ import { LoginPage } from './pages/Login';
 import { HomePage } from './pages/Home';
 import { ListPage } from './pages/ListPage';
 import { RecordPage } from './pages/RecordPage';
+import { useParams } from 'react-router';
+import { ComparePage, InvitePartnersPage } from './panels/sales';
+
+function Invite() { const { id = '' } = useParams(); return <InvitePartnersPage id={id} />; }
+function Compare() { const { id = '' } = useParams(); return <ComparePage id={id} />; }
 
 function Gate() {
   const { me, loading } = useAuth();
@@ -28,6 +33,8 @@ const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: 'o/:object', element: <ListPage /> },
           { path: 'r/:object/:id', element: <RecordPage /> },
+          { path: 'opportunities/:id/partners', element: <Invite /> },
+          { path: 'opportunities/:id/compare', element: <Compare /> },
           { path: 'login', element: <Navigate to="/" replace /> },
           { path: '*', element: <NotFound /> },
         ],

@@ -325,7 +325,7 @@ export async function coreRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/directory/users', async (req) => {
-    const { role, search } = req.query as { role?: string; search?: string };
+    const { role, search, partnerId } = req.query as { role?: string; search?: string; partnerId?: string };
     const db = getDb();
     const a = req.actor;
     if (a.kind === 'customer') return { rows: [] };
@@ -333,6 +333,10 @@ export async function coreRoutes(app: FastifyInstance) {
     if (a.kind === 'partner') {
       if (!a.partnerIds.length) return { rows: [] };
       conds.push(sql`${s.users.id} in (select user_id from partner_user_assignments where active and partner_id in (${sql.join(a.partnerIds.map((x) => sql`${x}`), sql`, `)}))`);
+    }
+    else if (partnerId && /^[0-9a-f-]{36}$/i.test(partnerId) && (has(a, 'workorder.manage') || has(a, 'partner.read_all'))) {
+      // Internal managers assigning a partner's staff (e.g. technicians to a work order) see that partner's active users only.
+      conds.push(sql`${s.users.id} in (select user_id from partner_user_assignments where active and partner_id = ${partnerId})`);
     }
     else conds.push(eq(s.users.userType, 'internal'));
     if (role) conds.push(sql`${s.users.id} in (select ura.user_id from user_role_assignments ura join roles r on r.id = ura.role_id where r.key = ${role})`);

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, FileUp, Paperclip } from 'lucide-react';
@@ -19,7 +19,7 @@ export interface RecordData {
   editable: boolean;
 }
 
-export interface PanelProps { data: RecordData; openAction: (spec: ActionSpec, done?: (r: any) => void) => void }
+export interface PanelProps { data: RecordData; openAction: (spec: ActionSpec, done?: (r: any) => void) => void; navigate: (to: string) => void }
 
 const DETAIL_SKIP = new Set(['createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'report', 'specs', 'checklistState', 'safetyChecklist', 'requiredEvidence', 'requiredMaterials', 'calcSnapshot', 'levels', 'reasons', 'paymentMilestones', 'complianceReview', 'authorizedRepresentatives', 'milestoneRates', 'paymentSchedule', 'checklist', 'meta']);
 
@@ -34,6 +34,8 @@ export function RecordPage() {
   const { me } = useAuth();
   const dialog = useActionDialog();
   const [tab, setTab] = useState('overview');
+  const nav = useNavigate();
+  useEffect(() => setTab('overview'), [object, id]);
   const def = meta.data?.objects.find((o) => o.key === object);
 
   if (q.isLoading) return <Spinner />;
@@ -61,14 +63,14 @@ export function RecordPage() {
     ...(internal ? [{ key: 'tasks', label: 'Tasks & approvals' }, { key: 'history', label: 'History' }] : []),
   ];
   const overrides = TRANSITION_OVERRIDES[object] ?? {};
-  const panelProps: PanelProps = { data, openAction: dialog.open };
+  const panelProps: PanelProps = { data, openAction: dialog.open, navigate: nav };
 
   return (
     <div className="mx-auto max-w-7xl">
       <Link to={`/o/${object}`} className="mb-2 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900"><ChevronLeft className="h-4 w-4" />{def?.plural ?? 'Back'}</Link>
       <PageHeader title={data.title} subtitle={<span className="flex flex-wrap items-center gap-2">{data.label}{status && <StatusBadge machine={def?.machine} value={status} />}{r.health && <StatusBadge value={r.health} />}{r.updatedAt && <span className="text-xs text-slate-500">Updated {fmtRelative(r.updatedAt)}</span>}</span>}
         actions={<>
-          {HEADER_ACTIONS[object]?.(panelProps)}
+          {HEADER_ACTIONS[object] && (() => { const HA = HEADER_ACTIONS[object]; return <HA {...panelProps} />; })()}
           {data.transitions.map((t) => {
             const ov = overrides[t.action];
             if (ov === null) return null;
