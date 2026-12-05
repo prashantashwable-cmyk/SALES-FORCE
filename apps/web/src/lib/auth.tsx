@@ -9,6 +9,7 @@ export interface Me {
   };
   permissions: string[];
   organization: string;
+  dataMode: 'live' | 'sample';
 }
 
 interface AuthCtx {

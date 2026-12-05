@@ -113,7 +113,10 @@ export function Shell() {
             <button type="button" onClick={logout} className="rounded p-1.5 text-slate-600 hover:bg-slate-100" aria-label="Sign out" title="Sign out"><LogOut className="h-5 w-5" /></button>
           </div>
         </header>
-        <main className="min-w-0 flex-1 overflow-y-auto p-3 sm:p-5"><Outlet /></main>
+        <main className="min-w-0 flex-1 overflow-y-auto p-3 sm:p-5">
+          {me.dataMode === 'sample' && <div role="status" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">Sample data — this organisation contains demonstration records only. Nothing here is live business information.</div>}
+          <Outlet />
+        </main>
       </div>
     </div>
   );

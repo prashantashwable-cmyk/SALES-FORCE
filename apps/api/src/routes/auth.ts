@@ -156,7 +156,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get('/api/auth/me', async (req) => {
     const a = req.actor;
     const db = getDb();
-    const [org] = await db.select({ name: s.organizations.name }).from(s.organizations).where(eq(s.organizations.id, a.orgId));
+    const [org] = await db.select({ name: s.organizations.name, dataMode: s.organizations.dataMode }).from(s.organizations).where(eq(s.organizations.id, a.orgId));
     let partnerName: string | null = null;
     if (a.partnerIds.length) {
       const [p] = await db.select({ name: s.partners.companyName }).from(s.partners).where(eq(s.partners.id, a.partnerIds[0]));
@@ -166,6 +166,7 @@ export async function authRoutes(app: FastifyInstance) {
       user: { id: a.userId, name: a.name, email: a.email, kind: a.kind, roles: a.roles, roleLabels: a.roles.map((r) => (ROLES as any)[r]?.label ?? r), partnerIds: a.partnerIds, partnerRole: a.partnerRole, partnerName, accountIds: a.accountIds },
       permissions: [...a.perms],
       organization: org?.name ?? 'AIEC',
+      dataMode: org?.dataMode ?? 'live',
     };
   });
 
