@@ -10,6 +10,7 @@ import { FieldValue } from '../lib/fields';
 import { saveWorkOrderOffline, useOnline } from '../lib/offline';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorBox, KeyValues, Notice, Spinner, StatusBadge, cx, useToast } from '../components/ui';
 import type { PanelProps } from '../pages/RecordPage';
+import { ProjectCommissionCard } from './finance';
 
 const PRIORITY: [string, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['urgent', 'Urgent']];
 
@@ -109,6 +110,7 @@ export function ProjectPanel({ data, openAction }: PanelProps) {
         </Card>
       )}
       <HandoverCard projectId={r.id} status={r.status} openAction={openAction} />
+      {me?.user.kind === 'internal' && <ProjectCommissionCard projectId={r.id} openAction={openAction} />}
     </div>
   );
 }

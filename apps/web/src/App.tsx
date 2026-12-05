@@ -8,9 +8,17 @@ import { ListPage } from './pages/ListPage';
 import { RecordPage } from './pages/RecordPage';
 import { useParams } from 'react-router';
 import { ComparePage, InvitePartnersPage } from './panels/sales';
+import { AdminPage } from './pages/Admin';
+import { ApprovalDetailPage, ApprovalsPage, LeadImportPage, NotificationsPage, ProfilePage, ReportsPage, SyncPage, TasksPage } from './pages/Work';
 
 function Invite() { const { id = '' } = useParams(); return <InvitePartnersPage id={id} />; }
 function Compare() { const { id = '' } = useParams(); return <ComparePage id={id} />; }
+
+function PartnerProfile() {
+  const { me } = useAuth();
+  const id = me?.user.partnerIds[0];
+  return id ? <Navigate to={`/r/partner/${id}`} replace /> : <NotFound />;
+}
 
 function Gate() {
   const { me, loading } = useAuth();
@@ -35,6 +43,17 @@ const router = createBrowserRouter([
           { path: 'r/:object/:id', element: <RecordPage /> },
           { path: 'opportunities/:id/partners', element: <Invite /> },
           { path: 'opportunities/:id/compare', element: <Compare /> },
+          { path: 'tasks', element: <TasksPage /> },
+          { path: 'approvals', element: <ApprovalsPage /> },
+          { path: 'approvals/:id', element: <ApprovalDetailPage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
+          { path: 'reports', element: <ReportsPage /> },
+          { path: 'sync', element: <SyncPage /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'leads/import', element: <LeadImportPage /> },
+          { path: 'admin', element: <Navigate to="/admin/users" replace /> },
+          { path: 'admin/:section', element: <AdminPage /> },
+          { path: 'partner-profile', element: <PartnerProfile /> },
           { path: 'login', element: <Navigate to="/" replace /> },
           { path: '*', element: <NotFound /> },
         ],

@@ -334,7 +334,7 @@ export async function coreRoutes(app: FastifyInstance) {
       if (!a.partnerIds.length) return { rows: [] };
       conds.push(sql`${s.users.id} in (select user_id from partner_user_assignments where active and partner_id in (${sql.join(a.partnerIds.map((x) => sql`${x}`), sql`, `)}))`);
     }
-    else if (partnerId && /^[0-9a-f-]{36}$/i.test(partnerId) && (has(a, 'workorder.manage') || has(a, 'partner.read_all'))) {
+    else if (partnerId && /^[0-9a-f-]{36}$/i.test(partnerId) && (has(a, 'workorder.manage') || has(a, 'service.assign') || has(a, 'partner.read_all'))) {
       // Internal managers assigning a partner's staff (e.g. technicians to a work order) see that partner's active users only.
       conds.push(sql`${s.users.id} in (select user_id from partner_user_assignments where active and partner_id = ${partnerId})`);
     }
