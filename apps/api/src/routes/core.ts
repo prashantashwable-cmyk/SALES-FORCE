@@ -9,7 +9,7 @@ import { logActivity } from '../lib/activity';
 import { badRequest, forbidden, notFound, ruleViolation } from '../lib/errors';
 import { canEdit, getHooks } from '../lib/hooks';
 import { baseConditions, getVisible, globalSearch, listRecords, resolveRefs, type ListQuery } from '../lib/records';
-import { getObject, OBJECTS } from '../lib/registry';
+import { getObject, OBJECTS, REF_FIELDS } from '../lib/registry';
 import { RELATED } from '../lib/related';
 import { applyTransition, updateVersioned } from '../lib/transition';
 import { getSetting } from '../lib/settings';
@@ -320,7 +320,8 @@ export async function coreRoutes(app: FastifyInstance) {
     const settings = a.kind === 'internal'
       ? { tax: await getSetting(db, a.orgId, 'tax'), quotation: await getSetting(db, a.orgId, 'quotation'), project: await getSetting(db, a.orgId, 'project'), quotation_approvals: hasAny(a, 'quotation.view_cost', 'admin.settings') ? await getSetting(db, a.orgId, 'quotation_approvals') : undefined }
       : {};
-    return { picklists, settings, roles: Object.entries(ROLES).map(([key, r]) => ({ key, label: r.label, kind: r.kind })) };
+    const objects = Object.values(OBJECTS).map((o) => ({ key: o.key, label: o.label, plural: o.plural, statusField: o.statusField ?? null, machine: o.machine ?? null, dateField: o.dateField ?? null }));
+    return { picklists, settings, objects, refFields: REF_FIELDS, roles: Object.entries(ROLES).map(([key, r]) => ({ key, label: r.label, kind: r.kind })) };
   });
 
   app.get('/api/directory/users', async (req) => {

@@ -75,7 +75,7 @@ export async function listRecords(db: Executor, actor: Actor, key: string, q: Li
     db.select().from(def.table).where(where).orderBy(dir === 'desc' ? sql`${sortCol} desc nulls last` : sql`${sortCol} asc nulls last`, desc(cols.id)).limit(pageSize).offset((page - 1) * pageSize),
     db.select({ total: count() }).from(def.table).where(where),
   ]);
-  const out = (rows as any[]).map((r) => (def.redact ? def.redact(actor, r) : r));
+  const out = (rows as any[]).map((r) => (def.redact ? def.redact(actor, r) : r)).map((r) => ({ ...r, _title: def.title(r) }));
   return { rows: out, total: Number(total), page, pageSize, refs: await resolveRefs(db, actor, out) };
 }
 
