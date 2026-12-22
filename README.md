@@ -27,11 +27,27 @@ createdb -O aiec aiec_sample
 DATABASE_URL=postgres://aiec:aiec_dev_password@localhost:5432/aiec_sample npm run db:seed:sample
 ```
 
+## Try the demo locally (sample data, one-tap roles, Marathi switch)
+
+Same as the hosted demo: a separate sample database, role picker on the login page, no passwords.
+
+```bash
+npm ci --include=dev
+createdb -O aiec aiec_sample
+export DATABASE_URL=postgres://aiec:aiec_dev_password@localhost:5432/aiec_sample
+npm run build && cp -r apps/api/src/db/migrations apps/api/dist/migrations
+SAMPLE_PASSWORD='AiecDemo-2026' node apps/api/dist/cli/sample.js    # loads the sample organisation once
+NODE_ENV=demo DEMO_MODE=true APP_SECRET=$(openssl rand -hex 32) RUN_WORKER_IN_PROCESS=true PORT=4000 node apps/api/dist/server.js
+# open http://localhost:4000 — pick a role, or tap “मराठी” for Marathi
+```
+
+`DEMO_MODE` is refused when `NODE_ENV=production` and only works on a sample organisation. See `docs/DEPLOYMENT.md`.
+
 ## Tests
 
 ```bash
-npm test                    # shared unit tests (30) + API business-journey and security tests (37), on aiec_test
-npm run build && npm run test:e2e   # browser smoke tests (7), on a freshly rebuilt aiec_e2e database
+npm test                    # shared unit tests (30) + API business-journey, demo and security tests (46), on aiec_test
+npm run build && npm run test:e2e   # browser smoke tests (9), on a freshly rebuilt aiec_e2e database
 ```
 
 ## Documentation
