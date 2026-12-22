@@ -19,3 +19,4 @@ apps/web/dist/
 test-results/
 playwright-report/
 apps/api/storage-e2e/
+release/
