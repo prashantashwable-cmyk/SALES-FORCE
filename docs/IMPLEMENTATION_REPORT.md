@@ -42,12 +42,14 @@ These are shared by every module:
 | Check | Result |
 |---|---|
 | Shared package unit tests (pricing, money, workflows, schemas) | **30 / 30 pass** |
-| API journey and security tests (vitest, real PostgreSQL): all six business journeys end to end by the owning roles, plus isolation, lockout, CSRF, concurrency, DB-level immutability, webhook signatures and bank-detail masking | **37 / 37 pass** |
-| Browser smoke tests (Playwright, real API and DB, sample data): sign-in failure, lead creation with validation, admin denied to a sales rep, partner portal isolation, cost hidden from a sales rep, dashboard and reports, every admin section | **7 / 7 pass** |
+| API journey and security tests (vitest, real PostgreSQL): all six business journeys end to end by the owning roles, plus isolation, lockout, CSRF, concurrency, DB-level immutability, webhook signatures and bank-detail masking; demo mode (off by default, sample-only, session revocation, reset guard and cooldown) | **46 / 46 pass** |
+| Browser smoke tests (Playwright, real API and DB, sample data): sign-in failure, lead creation with validation, admin denied to a sales rep, partner portal isolation, cost hidden from a sales rep, dashboard and reports, every admin section, sign-out | **8 / 8 pass** |
 | TypeScript strict typecheck (API and web) and production builds | pass |
 | Production bundle started with `NODE_ENV=production`: migrations, health, web app served | pass |
 | Intermediate UI screenshots reviewed during the build: login, dashboard, lead list and record, validation, lead creation, qualify, opportunity, quotation builder, partner onboarding and profile, tasks, approvals, reports (run), sync, admin users, roles, settings, workflows, audit and system, profile, lead import | reviewed (stored locally in `screenshots/`, not committed) |
 | Sample loader refuses a database holding a live organisation, and refuses production | verified |
+| Public demo (Render free web service + Supabase free Postgres, `DEMO_MODE=true`, sample data only) checked on an iPhone-sized viewport: one-tap role sign-in, role switch, dashboards per role, admin reset that removes tester-created records | verified |
+| Bug found by browser testing and fixed: *Sign out* left the user on the dashboard (React Query cache cleared before the session flag); now covered by an e2e test | fixed |
 
 ## 3. Limitations
 

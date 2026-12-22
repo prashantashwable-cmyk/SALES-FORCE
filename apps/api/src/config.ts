@@ -22,6 +22,8 @@ export const config = {
   sessionTtlHours: Number(env('SESSION_TTL_HOURS', '12')),
   /** Demo mode: one-tap sign-in as sample-data users. Never allowed in production. */
   demoMode: process.env.DEMO_MODE === 'true',
+  /** Demo mode only: reload the sample data once it is older than this many hours (0 = never). */
+  demoResetHours: Number(process.env.DEMO_RESET_HOURS || 0),
   runWorkerInProcess: env('RUN_WORKER_IN_PROCESS', 'true') === 'true',
   maxUploadBytes: Number(env('MAX_UPLOAD_BYTES', String(15 * 1024 * 1024))),
   integrations: {

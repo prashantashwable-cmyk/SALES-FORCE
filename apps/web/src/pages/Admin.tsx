@@ -318,6 +318,7 @@ function SystemAdmin() {
   const retry = async () => { try { const r = await api.post<{ requeued: number }>('/api/admin/system/retry-failed-events', {}); toast('success', `${r.requeued} event(s) re-queued`); await qc.invalidateQueries(); } catch (e) { toast('error', errorMessage(e)); } };
   return (
     <div className="space-y-4">
+      <DemoResetCard />
       {sys.isLoading ? <Spinner /> : sys.error ? <ErrorBox error={sys.error} /> : (() => {
         const d = sys.data;
         return (
@@ -344,5 +345,43 @@ function SystemAdmin() {
         )}
       </Card>
     </div>
+  );
+}
+
+/** Demo instances only: reload the sample data so testers start from a clean state. */
+function DemoResetCard() {
+  const { me, can } = useAuth();
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  if (!me?.demoMode || !can('admin.system')) return null;
+  const reset = async () => {
+    setBusy(true); setError(null);
+    try {
+      await api.post('/api/admin/demo/reset', {});
+      // Signed out by the reset: mark the session gone first (keeps the auth observer attached),
+      // then drop everything cached for the old data.
+      qc.setQueryData(['me'], null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+      nav('/');
+    } catch (e) { setError(e); setBusy(false); }
+  };
+  return (
+    <Card title="Demo data">
+      <div className="space-y-2 text-sm text-slate-700">
+        <p>This is a demonstration instance. Resetting deletes every record in this sample organisation — including anything testers created, approved or paid — and reloads the original sample set. Everyone is signed out.</p>
+        <p className="text-slate-500">{me.demoResetHours ? `It also resets automatically when the sample data is more than ${me.demoResetHours} hours old.` : 'Automatic reset is off (set DEMO_RESET_HOURS to enable it).'} Not available for live organisations.</p>
+        <Button variant="danger" onClick={() => setOpen(true)}><RotateCcw className="h-4 w-4" /> Reset demo data</Button>
+      </div>
+      <Modal title="Reset demo data?" open={open} onClose={() => !busy && setOpen(false)}
+        footer={<><Button onClick={() => setOpen(false)} disabled={busy}>Cancel</Button><Button variant="danger" loading={busy} onClick={reset}>Reset and sign out</Button></>}>
+        <div className="space-y-3 text-sm">
+          <ErrorBox error={error} />
+          <p>All sample records will be removed and the original sample set loaded again. This takes up to a minute. You will be signed out and can pick a role again from the login page.</p>
+        </div>
+      </Modal>
+    </Card>
   );
 }

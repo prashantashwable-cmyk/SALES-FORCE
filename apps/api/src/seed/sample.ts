@@ -151,3 +151,34 @@ export async function loadSample() {
   console.log(`Sign in with any of these at the login page (password: ${process.env.SAMPLE_PASSWORD ? '$SAMPLE_PASSWORD' : password}):`);
   for (const local of ['admin', ...staff.map((x) => x[2]), 'partner-admin', 'technician']) console.log(`  ${local}@${DOMAIN}`);
 }
+
+let resetting = false;
+
+/**
+ * Wipe and reload the sample data (demo instances). Refuses in production and whenever the
+ * database holds a live organisation, so it can only ever remove demonstration records.
+ * TRUNCATE is used because the append-only row triggers block DELETE by design; it needs
+ * table ownership, which the application role has on its own database.
+ */
+export async function resetSampleData(): Promise<void> {
+  if (process.env.NODE_ENV === 'production') throw new Error('Refusing to reset sample data with NODE_ENV=production.');
+  if (resetting) throw new Error('A sample-data reset is already running.');
+  resetting = true;
+  try {
+    const db = getDb();
+    const live = await db.select({ id: s.organizations.id }).from(s.organizations).where(eq(s.organizations.dataMode, 'live'));
+    if (live.length) throw new Error('Refusing: this database contains a live organisation.');
+    const r = await db.execute(sql`select tablename from pg_tables where schemaname = current_schema()`);
+    const names = (r.rows as { tablename: string }[]).map((t) => `"${t.tablename.replace(/"/g, '""')}"`);
+    if (names.length) await db.execute(sql.raw(`TRUNCATE ${names.join(', ')} RESTART IDENTITY CASCADE`));
+    await loadSample();
+  } finally {
+    resetting = false;
+  }
+}
+
+/** Hours since the sample organisation was created, or null when none exists. */
+export async function sampleAgeHours(): Promise<number | null> {
+  const [o] = await getDb().select({ createdAt: s.organizations.createdAt }).from(s.organizations).where(eq(s.organizations.dataMode, 'sample')).limit(1);
+  return o ? (Date.now() - new Date(o.createdAt).getTime()) / 3_600_000 : null;
+}

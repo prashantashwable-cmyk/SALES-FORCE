@@ -66,6 +66,11 @@ A demo instance is a separate database loaded with `db:seed:sample`, run with
   live organisation in the same database can never be entered this way.
 - The signed-in demo user has exactly that user's roles; every permission is still checked
   on the server. Each demo sign-in is written to the audit log (`auth.login_demo`).
+- **Reset demo data** (Administration → System, needs `admin.system`): truncates every table
+  and reloads the sample set, signing everyone out. Refused if the database holds any live
+  organisation, rate-limited to once a minute. `DEMO_RESET_HOURS=24` does the same
+  automatically once the sample data is a day old. Uploaded files on local disk are not
+  removed by a reset (on Render they disappear at the next restart anyway).
 - Not for production: the server refuses to start with `DEMO_MODE=true` and
   `NODE_ENV=production`. Demo instances also show one-time codes on screen because no
   messaging provider is configured, and the session cookie is not marked `Secure`.

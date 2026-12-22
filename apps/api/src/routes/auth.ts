@@ -9,7 +9,7 @@ import { hashPassword, newOtp, newToken, passwordProblems, sha256, verifyPasswor
 import { AppError, badRequest, ruleViolation, unauthorized } from '../lib/errors';
 import { audit } from '../lib/audit';
 import { sendMessage } from '../integrations/messaging';
-import type { Actor } from '../lib/actor';
+import { requirePerm, type Actor } from '../lib/actor';
 
 const LOCK_AFTER = 5;
 const LOCK_MINUTES = 15;
@@ -169,6 +169,7 @@ export async function authRoutes(app: FastifyInstance) {
       organization: org?.name ?? 'AIEC',
       dataMode: org?.dataMode ?? 'live',
       demoMode: config.demoMode && org?.dataMode === 'sample',
+      ...(config.demoMode && org?.dataMode === 'sample' ? { demoResetHours: config.demoResetHours } : {}),
     };
   });
 
@@ -213,6 +214,22 @@ export async function authRoutes(app: FastifyInstance) {
     if (old) await db.update(s.sessions).set({ revokedAt: new Date() }).where(eq(s.sessions.tokenHash, sha256(old)));
     await startSession(reply, req, u.user.id);
     await audit(db, sysActorFor(u.user, req.ip), { action: 'auth.login_demo', recordType: 'user', recordId: u.user.id });
+    return { ok: true };
+  });
+
+  let lastReset = 0;
+  app.post('/api/admin/demo/reset', async (req, reply) => {
+    if (!config.demoMode) throw new AppError(404, 'not_found', 'Demo mode is not enabled');
+    requirePerm(req.actor, 'admin.system');
+    const [org] = await getDb().select({ dataMode: s.organizations.dataMode }).from(s.organizations).where(eq(s.organizations.id, req.actor.orgId));
+    if (org?.dataMode !== 'sample') throw new AppError(403, 'forbidden', 'Only a sample-data organisation can be reset');
+    if (Date.now() - lastReset < 60_000) throw ruleViolation('The demo was reset less than a minute ago. Try again shortly.');
+    lastReset = Date.now();
+    req.log.warn({ by: req.actor.email }, 'demo reset requested');
+    const { resetSampleData } = await import('../seed/sample');
+    await resetSampleData();
+    // Every session was removed with the old data; clear this browser's cookie too.
+    reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return { ok: true };
   });
 

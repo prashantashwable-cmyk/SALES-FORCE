@@ -82,3 +82,11 @@ test('admin can open every administration section', async ({ page }) => {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }
 });
+
+test('sign out returns to the login page and the session no longer works', async ({ page }) => {
+  await signIn(page, 'surveyor');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('#password')).toBeVisible();
+  const me = await page.evaluate(() => fetch('/api/auth/me').then((r) => r.status));
+  expect(me).toBe(401);
+});

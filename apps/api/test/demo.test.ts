@@ -66,4 +66,36 @@ describe('demo mode', () => {
   it('rejects malformed input', async () => {
     expect((await new Client(app).post('/api/demo/login', { userId: 'not-a-uuid' })).status).toBe(400);
   });
+
+  it('reset requires admin.system and is refused for other roles', async () => {
+    config.demoMode = true;
+    const c = new Client(app);
+    await c.post('/api/demo/login', { userId: repId });
+    expect((await c.post('/api/admin/demo/reset', {})).status).toBe(403);
+  });
+
+  it('the reset function refuses when a live organisation exists', async () => {
+    const { resetSampleData } = await import('../src/seed/sample');
+    await getDb().update(s.organizations).set({ dataMode: 'live' }).where(eq(s.organizations.id, orgId));
+    await expect(resetSampleData()).rejects.toThrow(/live organisation/);
+    await getDb().update(s.organizations).set({ dataMode: 'sample' }).where(eq(s.organizations.id, orgId));
+  });
+
+  it('admin reset wipes the data, reloads the sample set, signs everyone out and is rate-limited', async () => {
+    const admin = await login(app, ADMIN_EMAIL);
+    const bystander = await login(app, 'rep@test.aiec');
+    const r = await admin.post('/api/admin/demo/reset', {});
+    expect(r.status).toBe(200);
+    expect((await bystander.get('/api/auth/me')).status).toBe(401);
+    const list = (await new Client(app).get('/api/demo')).body;
+    const emails = list.users.map((u: any) => u.email);
+    expect(emails).toContain('admin@sample.aiec.test');
+    expect(emails).not.toContain('rep@test.aiec');
+    const leads = await getDb().execute(sql`select count(*)::int as n from leads`);
+    expect((leads.rows[0] as any).n).toBeGreaterThan(0);
+    // Sign in as the new sample admin and try again straight away: refused by the cooldown.
+    const newAdmin = new Client(app);
+    await newAdmin.post('/api/demo/login', { userId: list.users.find((u: any) => u.email === 'admin@sample.aiec.test').id });
+    expect((await newAdmin.post('/api/admin/demo/reset', {})).status).toBe(422);
+  });
 });

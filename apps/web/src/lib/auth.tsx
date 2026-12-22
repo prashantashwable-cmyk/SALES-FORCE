@@ -12,6 +12,8 @@ export interface Me {
   dataMode: 'live' | 'sample';
   /** Server allows one-tap role switching (DEMO_MODE on and this is a sample organisation). */
   demoMode?: boolean;
+  /** Hours after which the server reloads the sample data automatically (0 = never). */
+  demoResetHours?: number;
 }
 
 interface AuthCtx {
@@ -46,7 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     can: (...p) => p.some((x) => perms.has(x)),
     refresh: () => q.refetch(),
     logout: async () => {
-      try { await api.post('/api/auth/logout'); } finally { qc.clear(); qc.setQueryData(['me'], null); }
+      try { await api.post('/api/auth/logout'); } finally {
+        // Order matters: qc.clear() would detach this provider's 'me' observer, so the
+        // sign-out would never reach the UI. Mark signed-out first, then drop cached data.
+        qc.setQueryData(['me'], null);
+        qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+      }
     },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
