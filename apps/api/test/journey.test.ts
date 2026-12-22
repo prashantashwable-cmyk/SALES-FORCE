@@ -275,7 +275,16 @@ describe('Journey 3: project, installation, quality and handover', () => {
     const wo = expectOk(await c.pm.post('/api/work-orders', { projectId: id.projectId, category: 'installation', title: 'Install car, rails and machine', completionCriteria: 'Car runs all floors on inspection speed', technicianIds: [id.techId], dueDate: today }), 'work order');
     id.workOrderId = wo.id;
     expectOk(await tr(c.pm, 'project', id.projectId, 'start_installation'), 'start installation');
+    // The technician's own assignment is reported as active (the UI offers Accept only then)
+    const det0 = expectOk(await c.tech.get(`/api/work-orders/${wo.id}/detail`), 'wo detail');
+    expect(det0.assignments.find((a: any) => a.userId === id.techId)?.active).toBe(true);
     expectOk(await c.tech.post(`/api/work-orders/${wo.id}/accept`, {}), 'accept');
+    // Re-assigning the same technician keeps one row and their acceptance (unique index)
+    const woNow = expectOk(await c.pm.get(`/api/records/work_order/${wo.id}`), 'wo').record;
+    expectOk(await c.pm.post(`/api/work-orders/${wo.id}/assign`, { technicianIds: [id.techId], version: woNow.version }), 're-assign same technician');
+    const det1 = expectOk(await c.tech.get(`/api/work-orders/${wo.id}/detail`), 'wo detail 2');
+    expect(det1.assignments.filter((a: any) => a.userId === id.techId)).toHaveLength(1);
+    expect(det1.assignments[0].acceptedAt).toBeTruthy();
     const noSafety = await tr(c.tech, 'work_order', wo.id, 'start');
     expect(noSafety.status).toBe(422);
     expectOk(await c.tech.put(`/api/work-orders/${wo.id}/progress`, { checklistState: { ppe: { done: true }, barricade: { done: true }, loto: { done: true } }, progressPct: 10 }), 'safety');

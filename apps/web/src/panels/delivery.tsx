@@ -180,6 +180,9 @@ export function WorkOrderPanel({ data, openAction }: PanelProps) {
   const st = state ?? (w.checklistState ?? {});
   const progress = pct ?? w.progressPct ?? 0;
   const exec = d.canExecute && ['in_progress', 'rework_required'].includes(w.status);
+  // The safety checklist must be completed *before* Start Work (the server refuses to start
+  // otherwise), so it is editable from assignment onwards — same statuses the server accepts.
+  const canChecklist = d.canExecute && ['assigned', 'in_progress', 'blocked', 'rework_required'].includes(w.status);
   const save = async () => {
     setBusy(true);
     try {
@@ -199,16 +202,16 @@ export function WorkOrderPanel({ data, openAction }: PanelProps) {
   return (
     <div className="space-y-4">
       {!online && <Notice tone="warning">Offline: checklist progress is saved on this device and synced later. Photos need a connection.</Notice>}
-      {d.missingSafety?.length > 0 && exec && <Notice tone="warning">Mandatory safety items outstanding: {d.missingSafety.join(', ')}</Notice>}
+      {d.missingSafety?.length > 0 && canChecklist && <Notice tone="warning">{w.status === 'assigned' ? 'Before you can start work, tick and save the mandatory safety items: ' : 'Mandatory safety items outstanding: '}{d.missingSafety.join(', ')}</Notice>}
       {w.reviewComment && <Notice tone={w.status === 'rework_required' ? 'warning' : 'info'}><span className="font-medium">Reviewer: </span>{w.reviewComment}</Notice>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="Safety checklist" actions={exec && <Button size="sm" variant="primary" loading={busy} onClick={save}>{online ? 'Save progress' : 'Save on device'}</Button>}>
+        <Card title="Safety checklist" actions={canChecklist && <Button size="sm" variant="primary" loading={busy} onClick={save}>{online ? 'Save progress' : 'Save on device'}</Button>}>
           {!(w.safetyChecklist ?? []).length ? <EmptyState title="No safety checklist" /> : (
             <ul className="space-y-2">
               {w.safetyChecklist.map((c: any) => (
                 <li key={c.key}>
                   <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" className="mt-0.5" disabled={!exec} checked={!!st[c.key]?.done} onChange={(e) => setState({ ...st, [c.key]: { ...st[c.key], done: e.target.checked } })} />
+                    <input type="checkbox" className="mt-0.5" disabled={!canChecklist} checked={!!st[c.key]?.done} onChange={(e) => setState({ ...st, [c.key]: { ...st[c.key], done: e.target.checked } })} />
                     <span>{c.label}{c.mandatory && <span className="text-red-700"> *</span>}</span>
                   </label>
                 </li>
@@ -217,7 +220,7 @@ export function WorkOrderPanel({ data, openAction }: PanelProps) {
           )}
           <div className="mt-4">
             <label className="label" htmlFor="pct">Progress: {progress}%</label>
-            <input id="pct" type="range" min={0} max={100} step={5} value={progress} disabled={!exec} onChange={(e) => setPct(Number(e.target.value))} className="w-full accent-brand-700" />
+            <input id="pct" type="range" min={0} max={100} step={5} value={progress} disabled={!canChecklist} onChange={(e) => setPct(Number(e.target.value))} className="w-full accent-brand-700" />
           </div>
         </Card>
         <Card title="Required photo evidence" actions={exec && online && (

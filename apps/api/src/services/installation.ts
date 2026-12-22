@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { workOrderCreate, workOrderProgress, workOrderReview } from '@aiec/shared';
 import { schema as s, type Executor } from '../db';
@@ -72,8 +72,21 @@ export async function assignWorkOrder(tx: Executor, actor: Actor, id: string, te
   const validIds = new Set(valid.map((v) => v.userId));
   const invalid = technicianIds.filter((t) => !validIds.has(t));
   if (invalid.length) throw badRequest('Technicians must be active staff of the project’s partner company');
-  await tx.update(s.workOrderAssignments).set({ active: false }).where(and(eq(s.workOrderAssignments.workOrderId, id), eq(s.workOrderAssignments.active, true)));
-  await tx.insert(s.workOrderAssignments).values(technicianIds.map((u, i) => ({ workOrderId: id, userId: u, role: i === 0 ? 'lead' : 'member', assignedBy: actor.userId, active: true })));
+  // Deactivate technicians no longer on the team, then upsert the new team. One row per
+  // (work order, technician) is kept (unique index), so re-adding someone reactivates their row;
+  // an acceptance stays valid only if they were continuously assigned.
+  await tx.update(s.workOrderAssignments).set({ active: false })
+    .where(and(eq(s.workOrderAssignments.workOrderId, id), eq(s.workOrderAssignments.active, true), notInArray(s.workOrderAssignments.userId, technicianIds)));
+  await tx.insert(s.workOrderAssignments)
+    .values(technicianIds.map((u, i) => ({ workOrderId: id, userId: u, role: i === 0 ? 'lead' : 'member', assignedBy: actor.userId, active: true })))
+    .onConflictDoUpdate({
+      target: [s.workOrderAssignments.workOrderId, s.workOrderAssignments.userId],
+      set: {
+        role: sql`excluded.role`, assignedBy: sql`excluded.assigned_by`, active: true,
+        assignedAt: sql`case when ${s.workOrderAssignments.active} then ${s.workOrderAssignments.assignedAt} else now() end`,
+        acceptedAt: sql`case when ${s.workOrderAssignments.active} then ${s.workOrderAssignments.acceptedAt} else null end`,
+      },
+    });
   const values: Record<string, unknown> = { teamName: teamName ?? w.teamName };
   if (w.status === 'not_started') values.status = 'assigned';
   const updated = await updateVersioned<WorkOrder>(tx, s.workOrders, id, version, values, actor);
@@ -183,7 +196,7 @@ export async function reviewWorkOrder(tx: Executor, actor: Actor, id: string, in
 export async function workOrderDetail(tx: Executor, actor: Actor, id: string) {
   const w = await getVisible<WorkOrder>(tx, actor, 'work_order', id);
   const [assignments, evidence, materials] = await Promise.all([
-    tx.select({ id: s.workOrderAssignments.id, userId: s.workOrderAssignments.userId, name: s.users.name, role: s.workOrderAssignments.role, acceptedAt: s.workOrderAssignments.acceptedAt })
+    tx.select({ id: s.workOrderAssignments.id, userId: s.workOrderAssignments.userId, name: s.users.name, role: s.workOrderAssignments.role, acceptedAt: s.workOrderAssignments.acceptedAt, active: s.workOrderAssignments.active })
       .from(s.workOrderAssignments).innerJoin(s.users, eq(s.users.id, s.workOrderAssignments.userId)).where(and(eq(s.workOrderAssignments.workOrderId, id), eq(s.workOrderAssignments.active, true))),
     tx.select({ e: s.installationEvidence, name: s.documents.name, mimeType: s.documents.mimeType }).from(s.installationEvidence).innerJoin(s.documents, eq(s.documents.id, s.installationEvidence.documentId)).where(eq(s.installationEvidence.workOrderId, id)),
     tx.select().from(s.materialRecords).where(eq(s.materialRecords.workOrderId, id)),
