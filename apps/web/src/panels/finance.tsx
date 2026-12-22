@@ -20,9 +20,13 @@ export function PaymentScheduleActions(p: PanelProps) {
   const { can } = useAuth();
   const r = p.data.record;
   const open = !['paid', 'reversed', 'cancelled'].includes(r.status);
+  // One live invoice per milestone (the server refuses a second): link to it instead of offering another.
+  const inv = useQuery({ queryKey: ['milestone-invoice', r.id], queryFn: () => api.get<{ rows: any[] }>('/api/records/invoice', { 'f.paymentScheduleId': r.id, pageSize: 5 }), enabled: can('invoice.manage', 'finance.read') });
+  const live = inv.data?.rows.find((x) => x.status !== 'cancelled');
   return (
     <>
-      {open && can('invoice.manage') && <Button onClick={() => p.openAction({ title: 'Raise invoice', path: '/api/invoices', extra: { paymentScheduleId: r.id }, initial: { issueDate: todayIST(), dueDate: r.dueDate }, intro: `Invoice amount is taken from this milestone (${formatINR(r.amountDue - r.amountReceived)} outstanding) with tax from Business Settings.`, fields: [{ name: 'issueDate', label: 'Issue date', type: 'date', required: true }, { name: 'dueDate', label: 'Due date', type: 'date' }], success: 'Invoice raised' }, (inv) => inv?.id && p.navigate(`/r/invoice/${inv.id}`))}>Raise invoice</Button>}
+      {live && <Button onClick={() => p.navigate(`/r/invoice/${live.id}`)}>Invoice {live.number}</Button>}
+      {open && !live && !inv.isLoading && can('invoice.manage') && <Button onClick={() => p.openAction({ title: 'Raise invoice', path: '/api/invoices', extra: { paymentScheduleId: r.id }, initial: { issueDate: todayIST(), dueDate: r.dueDate }, intro: `Invoice amount is taken from this milestone (${formatINR(r.amountDue - r.amountReceived)} outstanding) with tax from Business Settings.`, fields: [{ name: 'issueDate', label: 'Issue date', type: 'date', required: true }, { name: 'dueDate', label: 'Due date', type: 'date' }], success: 'Invoice raised' }, (inv) => inv?.id && p.navigate(`/r/invoice/${inv.id}`))}>Raise invoice</Button>}
       {open && can('payment.record') && <Button variant="primary" onClick={() => p.openAction({ title: 'Record payment received', path: '/api/payments', extra: { projectId: r.projectId, paymentScheduleId: r.id }, initial: { paymentDate: todayIST(), method: 'bank_transfer' }, intro: 'Recorded payments stay “pending verification” until a finance manager verifies them against the bank. Upload the receipt in Documents.', fields: [{ name: 'amount', label: 'Amount (₹)', type: 'money', required: true }, { name: 'paymentDate', label: 'Payment date', type: 'date', required: true }, { name: 'method', label: 'Method', type: 'select', options: [['bank_transfer', 'Bank transfer'], ['upi', 'UPI'], ['cheque', 'Cheque'], ['cash', 'Cash'], ['card', 'Card'], ['gateway', 'Payment gateway']] }, { name: 'transactionRef', label: 'Transaction / UTR / cheque no.', required: true }, { name: 'bankRef', label: 'Bank reference' }, { name: 'notes', label: 'Notes', type: 'textarea' }], success: 'Payment recorded — pending verification' }, (pay) => pay?.id && p.navigate(`/r/payment/${pay.id}`))}>Record payment</Button>}
     </>
   );
@@ -38,11 +42,14 @@ export function InvoiceActions(p: PanelProps) {
 // Payments: verification, allocation, reconciliation, refunds
 // ---------------------------------------------------------------------------
 export function PaymentActions(p: PanelProps) {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
   const r = p.data.record;
+  // Maker-checker: whoever recorded the payment cannot verify it (enforced by the server too).
+  const recordedByMe = r.createdBy === me?.user.id;
   return (
     <>
-      {r.status === 'pending_verification' && can('payment.verify') && <>
+      {r.status === 'pending_verification' && recordedByMe && <span className="self-center text-sm text-slate-600">Awaiting verification by another finance manager</span>}
+      {r.status === 'pending_verification' && can('payment.verify') && !recordedByMe && <>
         <Button variant="primary" onClick={() => p.openAction({ title: 'Verify payment', path: `/api/payments/${r.id}/verify`, extra: { decision: 'verify', version: r.version }, intro: `Confirm ${formatINR(r.amount)} (ref ${r.transactionRef}) has been received in the bank. It is allocated to its milestone; any excess goes to the next due milestones. Verification triggers commission accrual.`, fields: [{ name: 'note', label: 'Verification note', type: 'textarea', required: true }], success: 'Payment verified' })}>Verify</Button>
         <Button variant="danger" onClick={() => p.openAction({ title: 'Reject payment', path: `/api/payments/${r.id}/verify`, extra: { decision: 'reject', version: r.version }, danger: true, fields: [{ name: 'note', label: 'Reason', type: 'textarea', required: true }], success: 'Payment rejected' })}>Reject</Button>
       </>}

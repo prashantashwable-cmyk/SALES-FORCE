@@ -124,7 +124,7 @@ export function Shell() {
           {me.dataMode === 'sample' && (
             <div role="status" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
               Sample data — this organisation contains demonstration records only. Nothing here is live business information.
-              {me.demoMode && <> You are viewing as <strong>{me.user.partnerName ? `${me.user.roleLabels.join(', ')} · ${me.user.partnerName}` : me.user.roleLabels.join(', ')}</strong>. <button type="button" className="underline" onClick={() => setSwitchOpen(true)}>Switch role</button></>}
+              {me.demoMode && <> You are viewing as <strong>{me.user.partnerName ? `${me.user.roleLabels.join(', ')} · ${me.user.partnerName}` : me.user.roleLabels.join(', ')}</strong> ({me.user.name}). <button type="button" className="underline" onClick={() => setSwitchOpen(true)}>Switch role</button></>}
             </div>
           )}
           <Modal title="Switch demo role" open={switchOpen} onClose={() => setSwitchOpen(false)}>
