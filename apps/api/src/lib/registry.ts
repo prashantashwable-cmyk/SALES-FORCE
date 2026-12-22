@@ -1,3 +1,5 @@
+import { DEFAULT_PICKLISTS } from '@aiec/shared';
+import { notFound } from './errors';
 import { has, type Actor } from './actor';
 import { schema as s } from '../db';
 
@@ -65,7 +67,7 @@ export const OBJECTS: Record<string, ObjectDef> = {
   partner_payout: { key: 'partner_payout', label: 'Partner Payout', plural: 'Partner Payouts', table: s.partnerPayouts, title: (r) => r.number, search: ['number', 'paymentRef'], defaultSort: { field: 'createdAt', dir: 'desc' }, statusField: 'status', orgScoped: true },
   asset: { key: 'asset', label: 'Asset', plural: 'Asset Register', table: s.assets, title: (r) => `${r.number} · ${r.elevatorIdentifier}`, search: ['number', 'elevatorIdentifier', 'makeModel'], defaultSort: { field: 'createdAt', dir: 'desc' }, statusField: 'status', orgScoped: true, dateField: 'warrantyUntil' },
   maintenance_contract: { key: 'maintenance_contract', label: 'Maintenance Contract', plural: 'Maintenance Contracts', table: s.maintenanceContracts, title: (r) => r.number, search: ['number', 'coverage'], defaultSort: { field: 'endDate', dir: 'asc' }, statusField: 'status', machine: 'maintenance_contract', orgScoped: true, dateField: 'endDate' },
-  service_case: { key: 'service_case', label: 'Service Case', plural: 'Service Cases', table: s.serviceCases, title: (r) => `${r.number} · ${r.category}`, search: ['number', 'description', 'category'], defaultSort: { field: 'reportedAt', dir: 'desc' }, statusField: 'status', machine: 'service_case', orgScoped: true, dateField: 'targetResolutionAt' },
+  service_case: { key: 'service_case', label: 'Service Case', plural: 'Service Cases', table: s.serviceCases, title: (r) => `${r.number} · ${DEFAULT_PICKLISTS.complaint_category?.find((x) => x.value === r.category)?.label ?? r.category}`, search: ['number', 'description', 'category'], defaultSort: { field: 'reportedAt', dir: 'desc' }, statusField: 'status', machine: 'service_case', orgScoped: true, dateField: 'targetResolutionAt' },
   service_visit: { key: 'service_visit', label: 'Service Visit', plural: 'Service Visits', table: s.serviceVisits, title: (r) => `${r.visitType} visit ${r.scheduledDate}`, search: ['report', 'visitType'], defaultSort: { field: 'scheduledDate', dir: 'asc' }, statusField: 'status', orgScoped: true, dateField: 'scheduledDate' },
   task: { key: 'task', label: 'Task', plural: 'Tasks', table: s.tasks, title: (r) => `${r.number} · ${r.title}`, search: ['number', 'title', 'description'], defaultSort: { field: 'dueAt', dir: 'asc' }, statusField: 'status', machine: 'task', orgScoped: true, dateField: 'dueAt' },
   approval_request: { key: 'approval_request', label: 'Approval Request', plural: 'Approvals', table: s.approvalRequests, title: (r) => `${r.number} · ${r.title}`, search: ['number', 'title', 'summary'], defaultSort: { field: 'requestedAt', dir: 'desc' }, statusField: 'status', machine: 'approval_request', orgScoped: true },
@@ -94,6 +96,6 @@ export const REF_FIELDS: Record<string, string> = {
 
 export function getObject(key: string): ObjectDef {
   const def = OBJECTS[key];
-  if (!def) throw Object.assign(new Error(`Unknown object ${key}`), { status: 404 });
+  if (!def) throw notFound('Object type');
   return def;
 }

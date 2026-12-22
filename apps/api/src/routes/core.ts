@@ -56,7 +56,8 @@ export async function coreRoutes(app: FastifyInstance) {
     const transitions = def.machine && status && canEdit(object, req.actor, record)
       ? availableTransitions(def.machine, status, req.actor.perms).map((t) => ({ action: t.action, label: t.label, requires: t.requires ?? [], intent: t.intent ?? 'default', to: t.to }))
       : [];
-    const related = (RELATED[object] ?? []).map((r) => ({ key: r.key, label: r.label, object: r.object, fk: r.fk, objectLabel: OBJECTS[r.object]?.plural }));
+    // Only offer related lists the viewer can actually read (no tabs that answer "no access").
+    const related = (RELATED[object] ?? []).filter((r) => OBJECTS[r.object] && baseConditions(OBJECTS[r.object], req.actor)).map((r) => ({ key: r.key, label: r.label, object: r.object, fk: r.fk, objectLabel: OBJECTS[r.object]?.plural }));
     return { object, label: def.label, title: def.title(record), record, refs, transitions, related, editable: canEdit(object, req.actor, record) };
   });
 

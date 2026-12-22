@@ -349,6 +349,14 @@ describe('Journey 3: project, installation, quality and handover', () => {
   });
 
   it('records customer handover acceptance in the portal and completes the project', async () => {
+    // The customer's project page offers only related lists they can read
+    const custRec = expectOk(await c.cust.get(`/api/records/project/${id.projectId}`), 'customer project');
+    const relObjects = custRec.related.map((r: any) => r.object);
+    expect(relObjects).toContain('payment_schedule');
+    for (const hidden of ['work_order', 'inspection', 'commission_ledger']) expect(relObjects).not.toContain(hidden);
+    const pmRel = expectOk(await c.pm.get(`/api/records/project/${id.projectId}`), 'pm project').related.map((r: any) => r.object);
+    expect(pmRel).toContain('work_order');
+    expect((await c.cust.get('/api/records/no_such_object')).status).toBe(404);
     const ho = expectOk(await c.pm.get(`/api/projects/${id.projectId}/handover`), 'handover').handover;
     const early = await c.cust.post(`/api/projects/${id.projectId}/handover/accept`, { customerAcceptedBy: 'Hon. Secretary' });
     expect(early.status).toBe(422);
@@ -424,7 +432,7 @@ describe('Journey 4: payments, commission and project closure', () => {
 
 describe('Journey 5: maintenance and service', () => {
   it('registers the installed elevator with an automatic warranty and visit plan', async () => {
-    const asset = expectOk(await c.svc.post('/api/assets', { projectId: id.projectId, elevatorIdentifier: 'AIEC-PUN-000001', makeModel: 'MRL 680kg', capacityKg: 680, stops: 8, maintenancePartnerId: id.partnerId }), 'asset');
+    const asset = expectOk(await c.svc.post('/api/assets', { projectId: id.projectId, elevatorIdentifier: 'AIEC-PUN-000001', makeModel: 'MRL 680kg', capacityKg: 680, stops: 8, maintenancePartnerId: id.partnerId, warrantyMonths: null }), 'asset (blank warranty = default)');
     id.assetId = asset.id;
     const dup = await c.svc.post('/api/assets', { projectId: id.projectId, elevatorIdentifier: 'AIEC-PUN-000001' });
     expect([409, 422]).toContain(dup.status);

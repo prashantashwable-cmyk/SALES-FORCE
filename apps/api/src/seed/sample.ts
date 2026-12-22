@@ -145,13 +145,16 @@ export async function loadSample() {
     const u = await admin.post(`/api/partners/${p.id}/users`, { name, email: `${local}@${DOMAIN}`, partnerRole });
     await db.update(s.users).set({ passwordHash: hash }).where(eq(s.users.id, u.id));
   }
+  // Customer portal access for the Sample Heights contact (signs in with the sample password in demo)
+  const portal = await admin.post('/api/portal-users', { contactId: q.contact.id, email: `customer@${DOMAIN}` });
+  await db.update(s.users).set({ passwordHash: hash }).where(eq(s.users.id, portal.userId));
   // An applicant partner still in review
   await admin.post('/api/partners', { companyName: 'Applicant Lifts (sample)', registeredAddress: 'Demo address', city: 'Nashik', state: 'Maharashtra', contactPerson: 'Applicant Contact', phone: '9000000202', email: `applicant@${DOMAIN}` });
 
   await app.close();
   console.log('\nSample data loaded into organisation "AIEC Demo (SAMPLE DATA)".');
   console.log(`Sign in with any of these at the login page (password: ${process.env.SAMPLE_PASSWORD ? '$SAMPLE_PASSWORD' : password}):`);
-  for (const local of ['admin', ...staff.map((x) => x[2]), 'partner-admin', 'technician']) console.log(`  ${local}@${DOMAIN}`);
+  for (const local of ['admin', ...staff.map((x) => x[2]), 'partner-admin', 'technician', 'customer']) console.log(`  ${local}@${DOMAIN}`);
 }
 
 let resetting = false;

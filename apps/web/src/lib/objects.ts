@@ -149,7 +149,24 @@ export const OBJECT_UI: Record<string, ObjectUi> = {
     },
   },
   partner_payout: { columns: ['number', 'partnerId', 'direction', 'grossAmount', 'commissionDeducted', 'netAmount', 'status', 'paidAt'] },
-  asset: { columns: ['number', 'elevatorIdentifier', 'accountId', 'siteId', 'status', 'warrantyUntil', 'maintenancePartnerId'] },
+  asset: {
+    columns: ['number', 'elevatorIdentifier', 'accountId', 'siteId', 'status', 'warrantyUntil', 'maintenancePartnerId'],
+    create: {
+      label: 'Register elevator', perms: ['asset.manage'], spec: () => ({
+        title: 'Register elevator', path: '/api/assets', success: 'Elevator registered',
+        intro: 'Register each installed elevator once its project is completed and handed over. Warranty starts from the handover date; the period comes from Business Settings unless given here.',
+        fields: [
+          { name: 'projectId', label: 'Completed project', type: 'ref', object: 'project', filters: { status: 'completed' }, required: true, emptyText: 'No completed projects yet: elevators are registered after handover.' },
+          { name: 'elevatorIdentifier', label: 'Elevator identifier (as on the lift licence / nameplate)', required: true },
+          { name: 'makeModel', label: 'Make & model' },
+          { name: 'capacityKg', label: 'Capacity (kg)', type: 'number', step: '1' },
+          { name: 'stops', label: 'Stops', type: 'number', step: '1' },
+          { name: 'warrantyMonths', label: 'Warranty (months, blank = default)', type: 'number', step: '1' },
+          { name: 'maintenancePartnerId', label: 'Maintenance partner', type: 'ref', object: 'partner', filters: { status: 'active' } },
+        ],
+      }),
+    },
+  },
   maintenance_contract: { columns: ['number', 'type', 'assetId', 'status', 'startDate', 'endDate', 'contractValue', 'partnerId'], quickFilter: 'status' },
   service_case: {
     columns: ['number', 'category', 'priority', 'status', 'assetId', 'assignedPartnerId', 'targetResolutionAt', 'slaBreached'],
@@ -157,7 +174,7 @@ export const OBJECT_UI: Record<string, ObjectUi> = {
     create: {
       label: 'Report a service issue', perms: ['service.create', 'portal.customer'], spec: () => ({
         title: 'Report a service issue', path: '/api/service-cases', success: 'Service case raised', initial: { priority: 'medium' }, fields: [
-          { name: 'assetId', label: 'Elevator', type: 'ref', object: 'asset', required: true },
+          { name: 'assetId', label: 'Elevator', type: 'ref', object: 'asset', required: true, emptyText: 'No registered elevators yet. An elevator is registered by the service team after handover; until then, contact your project manager.' },
           { name: 'category', label: 'Category', type: 'picklist', list: 'complaint_category', required: true },
           { name: 'priority', label: 'Priority', type: 'picklist', list: 'service_priority', required: true },
           { name: 'description', label: 'Describe the issue', type: 'textarea', required: true },

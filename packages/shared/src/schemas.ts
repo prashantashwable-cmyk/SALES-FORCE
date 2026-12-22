@@ -318,7 +318,7 @@ export const payoutPaid = z.object({ paymentRef: req(100), paidAt: isoDate, ...v
 // ---------------------------------------------------------------------------
 export const assetRegister = z.object({
   projectId: uuid, elevatorIdentifier: req(100), makeModel: opt(text(200)), capacityKg: opt(z.number().int().min(50).max(20000)), stops: opt(z.number().int().min(2).max(200)),
-  maintenancePartnerId: opt(uuid), warrantyMonths: z.number().int().min(0).max(120).optional(),
+  maintenancePartnerId: opt(uuid), warrantyMonths: z.number().int().min(0).max(120).nullish(),
 });
 export const contractCreate = z.object({
   assetId: uuid, partnerId: opt(uuid), type: z.enum(['warranty', 'amc_comprehensive', 'amc_non_comprehensive']), startDate: isoDate, endDate: isoDate,

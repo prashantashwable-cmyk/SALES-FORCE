@@ -24,6 +24,8 @@ export interface FieldDef {
   /** For user/users: list this partner's active users instead (internal managers assigning partner staff). */
   partnerId?: string;
   help?: ReactNode;
+  /** For ref: shown when nothing at all is available to pick (explains why, instead of "No matches"). */
+  emptyText?: string;
   placeholder?: string;
   wide?: boolean;
   /** Integer step for number. */
@@ -153,7 +155,7 @@ function FieldInput({ f, value, onChange, disabled }: { f: FieldDef; value: any;
     case 'number': return <input id={id} type="number" step={f.step ?? 'any'} className="input tabular-nums" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} />;
     case 'date': return <input id={id} type="date" className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} />;
     case 'datetime': return <input id={id} type="datetime-local" className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} />;
-    case 'ref': return <RefPicker id={id} object={f.object!} filters={f.filters} value={value || null} onChange={(v) => onChange(v ?? '')} disabled={disabled} />;
+    case 'ref': return <RefPicker id={id} object={f.object!} filters={f.filters} emptyText={f.emptyText} value={value || null} onChange={(v) => onChange(v ?? '')} disabled={disabled} />;
     case 'refs': return <MultiRefPicker object={f.object!} filters={f.filters} value={value ?? []} onChange={onChange} disabled={disabled} />;
     case 'user': return <UserPicker id={id} role={f.role} partnerId={f.partnerId} value={value || null} onChange={(v) => onChange(v ?? '')} disabled={disabled} />;
     case 'users': return <MultiUserPicker role={f.role} partnerId={f.partnerId} value={value ?? []} onChange={onChange} disabled={disabled} />;
@@ -175,7 +177,7 @@ function useRefOptions(object: string, search: string, filters?: Record<string, 
   });
 }
 
-export function RefPicker({ id, object, value, onChange, filters, disabled }: { id?: string; object: string; value: string | null; onChange: (v: string | null) => void; filters?: Record<string, string>; disabled?: boolean }) {
+export function RefPicker({ id, object, value, onChange, filters, disabled, emptyText }: { id?: string; object: string; value: string | null; onChange: (v: string | null) => void; filters?: Record<string, string>; disabled?: boolean; emptyText?: string }) {
   const [search, setSearch] = useState('');
   const opts = useRefOptions(object, search, filters);
   const selected = useQuery({
@@ -194,6 +196,7 @@ export function RefPicker({ id, object, value, onChange, filters, disabled }: { 
         {value && !hasSelected && <option value={value}>{selected.data?.title ?? 'Selected record'}</option>}
         {rows.map((r) => <option key={r.id} value={r.id}>{r._title}</option>)}
       </select>
+      {emptyText && !search && !value && opts.isSuccess && !rows.length && <p className="text-xs text-amber-800">{emptyText}</p>}
     </div>
   );
 }
