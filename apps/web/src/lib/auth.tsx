@@ -10,6 +10,8 @@ export interface Me {
   permissions: string[];
   organization: string;
   dataMode: 'live' | 'sample';
+  /** Server allows one-tap role switching (DEMO_MODE on and this is a sample organisation). */
+  demoMode?: boolean;
 }
 
 interface AuthCtx {

@@ -23,6 +23,7 @@ All configuration is through environment variables. `.env.example` lists every v
 | `PAYMENT_GATEWAY_WEBHOOK_SECRET` | | — | HMAC secret for `/api/webhooks/payments`. The webhook is refused while this is unset. |
 | `MESSAGING_WEBHOOK_SECRET` | | — | HMAC secret for `/api/webhooks/messaging/receipt`. |
 | `BOOTSTRAP_ORG_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PASSWORD` | first run only | — | Used once by `db:bootstrap`. Remove them afterwards. |
+| `DEMO_MODE` | | `false` | `true` shows one-tap "sign in as a role" buttons on the login page and a *Switch role* control in the header. Only users of a sample-data organisation are listed or accepted; the server refuses to start if this is set with `NODE_ENV=production`. Each demo sign-in is audited as `auth.login_demo`. |
 | `SAMPLE_PASSWORD` | | random | Password for the demo users created by `db:seed:sample` (separate database only). |
 
 Test runners use their own databases: `aiec_test` for the API suite and `aiec_e2e` (or `E2E_DATABASE_URL`) for the browser suite. They refuse to reset any other database.

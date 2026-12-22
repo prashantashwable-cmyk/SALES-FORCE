@@ -25,7 +25,7 @@ declare module 'fastify' {
 }
 
 export const SESSION_COOKIE = 'aiec_session';
-const PUBLIC_PREFIXES = ['/api/auth/login', '/api/auth/otp', '/api/auth/password/forgot', '/api/auth/password/reset', '/api/health', '/api/webhooks/'];
+const PUBLIC_PREFIXES = ['/api/auth/login', '/api/auth/otp', '/api/auth/password/forgot', '/api/auth/password/reset', '/api/health', '/api/webhooks/', '/api/demo'];
 
 /** Run `fn` in a database transaction as the request's actor. */
 export function withTx<T>(req: FastifyRequest, fn: (tx: Tx, actor: Actor) => Promise<T>): Promise<T> {

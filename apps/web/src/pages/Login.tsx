@@ -3,11 +3,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Button, ErrorBox, Notice } from '../components/ui';
 import { Logo } from '../components/Shell';
+import { DemoRolePicker, useDemo } from '../components/Demo';
 
 type Mode = 'password' | 'otp' | 'forgot';
 
 export function LoginPage() {
   const qc = useQueryClient();
+  const demo = useDemo();
+  const demoOn = !!demo.data?.enabled;
   const [mode, setMode] = useState<Mode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -58,9 +61,20 @@ export function LoginPage() {
         </div>
         <p className="text-xs text-brand-100/70">Access is restricted to authorised AIEC staff, licensed partners and customers.</p>
       </div>
-      <div className="flex flex-1 items-center justify-center p-6">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-6">
+        {demoOn && (
+          <section aria-label="Demo mode" className="w-full max-w-sm space-y-3">
+            <div className="lg:hidden"><Logo /></div>
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+              <h2 className="text-base font-semibold text-amber-900">Demo mode</h2>
+              <p className="text-sm text-amber-900">Pick a role to explore with sample data — no password needed. Each role sees only what that role is allowed to see. Nothing here is live business information.</p>
+            </div>
+            <DemoRolePicker />
+            <div className="flex items-center gap-3 pt-2 text-xs text-slate-500"><span className="h-px flex-1 bg-slate-200" />or sign in with an account<span className="h-px flex-1 bg-slate-200" /></div>
+          </section>
+        )}
         <form onSubmit={submit} className="w-full max-w-sm space-y-4" aria-label="Sign in">
-          <div className="lg:hidden"><Logo /></div>
+          {!demoOn && <div className="lg:hidden"><Logo /></div>}
           <div>
             <h2 className="text-xl font-semibold">{mode === 'forgot' ? 'Reset your password' : 'Sign in'}</h2>
             <p className="text-sm text-slate-600">{mode === 'otp' ? 'We will send a one-time code to your registered contact.' : mode === 'forgot' ? 'Enter your email to receive a reset code.' : 'Use your AIEC account.'}</p>

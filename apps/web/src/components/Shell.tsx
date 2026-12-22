@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, LogOut, Menu, Search, X } from 'lucide-react';
+import { Bell, LogOut, Menu, Search, Users, X } from 'lucide-react';
+import { DemoRolePicker } from './Demo';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { NAV } from '../lib/nav';
-import { cx, StatusBadge } from './ui';
+import { cx, Modal, StatusBadge } from './ui';
 
 export function Logo({ light }: { light?: boolean }) {
   return (
@@ -63,6 +64,7 @@ function GlobalSearch() {
 export function Shell() {
   const { me, can, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setMobileOpen(false), [loc.pathname]);
   const notif = useQuery({ queryKey: ['notifications'], queryFn: () => api.get<{ rows: any[]; unread: number }>('/api/notifications'), refetchInterval: 60_000 });
@@ -102,6 +104,11 @@ export function Shell() {
           </button>
           <GlobalSearch />
           <div className="ml-auto flex items-center gap-2">
+            {me.demoMode && (
+              <button type="button" onClick={() => setSwitchOpen(true)} className="flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100" aria-label="Switch demo role" title="Switch demo role">
+                <Users className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">Switch role</span>
+              </button>
+            )}
             <Link to="/notifications" className="relative rounded p-1.5 hover:bg-slate-100" aria-label={`Notifications${notif.data?.unread ? `, ${notif.data.unread} unread` : ''}`}>
               <Bell className="h-5 w-5 text-slate-600" />
               {!!notif.data?.unread && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}
@@ -114,7 +121,15 @@ export function Shell() {
           </div>
         </header>
         <main className="min-w-0 flex-1 overflow-y-auto p-3 sm:p-5">
-          {me.dataMode === 'sample' && <div role="status" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">Sample data — this organisation contains demonstration records only. Nothing here is live business information.</div>}
+          {me.dataMode === 'sample' && (
+            <div role="status" className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+              Sample data — this organisation contains demonstration records only. Nothing here is live business information.
+              {me.demoMode && <> You are viewing as <strong>{me.user.partnerName ? `${me.user.roleLabels.join(', ')} · ${me.user.partnerName}` : me.user.roleLabels.join(', ')}</strong>. <button type="button" className="underline" onClick={() => setSwitchOpen(true)}>Switch role</button></>}
+            </div>
+          )}
+          <Modal title="Switch demo role" open={switchOpen} onClose={() => setSwitchOpen(false)}>
+            <DemoRolePicker currentUserId={me.user.id} onDone={() => setSwitchOpen(false)} />
+          </Modal>
           <Outlet />
         </main>
       </div>

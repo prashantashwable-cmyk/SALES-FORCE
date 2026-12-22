@@ -20,6 +20,8 @@ export const config = {
   appSecret: env('APP_SECRET', isProd ? undefined : 'dev-only-insecure-secret-change-me'),
   storageDir: env('STORAGE_DIR', './storage'),
   sessionTtlHours: Number(env('SESSION_TTL_HOURS', '12')),
+  /** Demo mode: one-tap sign-in as sample-data users. Never allowed in production. */
+  demoMode: process.env.DEMO_MODE === 'true',
   runWorkerInProcess: env('RUN_WORKER_IN_PROCESS', 'true') === 'true',
   maxUploadBytes: Number(env('MAX_UPLOAD_BYTES', String(15 * 1024 * 1024))),
   integrations: {
@@ -35,4 +37,8 @@ export const config = {
 
 if (isProd && config.appSecret.length < 32) {
   throw new Error('APP_SECRET must be at least 32 characters in production');
+}
+
+if (isProd && config.demoMode) {
+  throw new Error('DEMO_MODE cannot be enabled when NODE_ENV=production');
 }

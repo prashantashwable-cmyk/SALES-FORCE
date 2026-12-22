@@ -55,6 +55,25 @@ Then go to **Administration** to:
 | Demo / training | e.g. `aiec_sample` | `npm run db:seed:sample`, which refuses any database that holds a live organisation |
 | Automated tests | `aiec_test` (API) and `aiec_e2e` (browser) | rebuilt by the test runners, which refuse any other database name |
 
+## Public demo (sample data only)
+
+A demo instance is a separate database loaded with `db:seed:sample`, run with
+`NODE_ENV=demo` (the sample loader refuses `production`) and `DEMO_MODE=true`.
+
+- The login page lists each sample role; one tap signs in as that user. A *Switch role*
+  button in the header changes role without signing out (the previous session is revoked).
+- Only users of an organisation whose `dataMode` is `sample` are listed or accepted, so a
+  live organisation in the same database can never be entered this way.
+- The signed-in demo user has exactly that user's roles; every permission is still checked
+  on the server. Each demo sign-in is written to the audit log (`auth.login_demo`).
+- Not for production: the server refuses to start with `DEMO_MODE=true` and
+  `NODE_ENV=production`. Demo instances also show one-time codes on screen because no
+  messaging provider is configured, and the session cookie is not marked `Secure`.
+
+Example start command (Render or similar):
+`node apps/api/dist/cli/sample.js; node apps/api/dist/server.js` — the sample loader
+refuses to run twice, so later restarts just start the server.
+
 ## Production checklist
 
 - [ ] `NODE_ENV=production`, a unique random `APP_SECRET`, HTTPS-only `APP_BASE_URL`.

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { changePasswordInput, forgotPasswordInput, loginInput, otpRequestInput, otpVerifyInput, resetPasswordInput, ROLES } from '@aiec/shared';
 import { config } from '../config';
 import { getDb, schema as s } from '../db';
@@ -167,7 +168,52 @@ export async function authRoutes(app: FastifyInstance) {
       permissions: [...a.perms],
       organization: org?.name ?? 'AIEC',
       dataMode: org?.dataMode ?? 'live',
+      demoMode: config.demoMode && org?.dataMode === 'sample',
     };
+  });
+
+  // ── Demo mode ───────────────────────────────────────────────────────────
+  // Enabled only with DEMO_MODE=true (refused at start-up in production). Lists and signs in
+  // users of organisations whose dataMode is 'sample' — never a live organisation's users.
+  // The signed-in demo user has exactly that user's roles; every permission is still checked.
+  async function demoUsers() {
+    const db = getDb();
+    const orgs = await db.select({ id: s.organizations.id }).from(s.organizations).where(eq(s.organizations.dataMode, 'sample'));
+    if (!orgs.length) return [];
+    const rows = await db.select({ id: s.users.id, name: s.users.name, email: s.users.email, kind: s.users.userType, role: s.roles.name, roleKey: s.roles.key })
+      .from(s.users)
+      .leftJoin(s.userRoleAssignments, eq(s.userRoleAssignments.userId, s.users.id))
+      .leftJoin(s.roles, eq(s.roles.id, s.userRoleAssignments.roleId))
+      .where(and(inArray(s.users.orgId, orgs.map((o) => o.id)), eq(s.users.status, 'active'), isNull(s.users.deletedAt)))
+      .orderBy(asc(s.users.createdAt));
+    const byId = new Map<string, { id: string; name: string; email: string; kind: string; roles: string[]; roleKeys: string[] }>();
+    for (const r of rows) {
+      const u = byId.get(r.id) ?? { id: r.id, name: r.name, email: r.email, kind: r.kind, roles: [], roleKeys: [] };
+      if (r.role) { u.roles.push(r.role); u.roleKeys.push(r.roleKey!); }
+      byId.set(r.id, u);
+    }
+    return [...byId.values()];
+  }
+
+  app.get('/api/demo', async () => {
+    if (!config.demoMode) return { enabled: false, users: [] };
+    const users = await demoUsers();
+    return { enabled: users.length > 0, users: users.map(({ id, name, email, kind, roles, roleKeys }) => ({ id, name, email, kind, roles, roleKeys })) };
+  });
+
+  app.post('/api/demo/login', { config: { rateLimit: { max: config.isTest ? 10_000 : 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    if (!config.demoMode) throw new AppError(404, 'not_found', 'Demo mode is not enabled');
+    const { userId } = z.object({ userId: z.string().uuid() }).parse(req.body);
+    const db = getDb();
+    const [u] = await db.select({ user: s.users, dataMode: s.organizations.dataMode }).from(s.users)
+      .innerJoin(s.organizations, eq(s.organizations.id, s.users.orgId))
+      .where(and(eq(s.users.id, userId), isNull(s.users.deletedAt)));
+    if (!u || u.dataMode !== 'sample' || u.user.status !== 'active') throw new AppError(403, 'forbidden', 'Only active users of a sample-data organisation can be used in demo mode');
+    const old = req.cookies[SESSION_COOKIE];
+    if (old) await db.update(s.sessions).set({ revokedAt: new Date() }).where(eq(s.sessions.tokenHash, sha256(old)));
+    await startSession(reply, req, u.user.id);
+    await audit(db, sysActorFor(u.user, req.ip), { action: 'auth.login_demo', recordType: 'user', recordId: u.user.id });
+    return { ok: true };
   });
 
   app.get('/api/health', async () => {
