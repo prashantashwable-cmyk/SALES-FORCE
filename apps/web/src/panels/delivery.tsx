@@ -11,6 +11,7 @@ import { saveWorkOrderOffline, useOnline } from '../lib/offline';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorBox, KeyValues, Notice, Spinner, StatusBadge, cx, useToast } from '../components/ui';
 import type { PanelProps } from '../pages/RecordPage';
 import { ProjectCommissionCard } from './finance';
+import { tr, tf } from '../i18n';
 
 const PRIORITY: [string, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['urgent', 'Urgent']];
 
@@ -202,8 +203,8 @@ export function WorkOrderPanel({ data, openAction }: PanelProps) {
   return (
     <div className="space-y-4">
       {!online && <Notice tone="warning">Offline: checklist progress is saved on this device and synced later. Photos need a connection.</Notice>}
-      {d.missingSafety?.length > 0 && canChecklist && <Notice tone="warning">{w.status === 'assigned' ? 'Before you can start work, tick and save the mandatory safety items: ' : 'Mandatory safety items outstanding: '}{d.missingSafety.join(', ')}</Notice>}
-      {w.reviewComment && <Notice tone={w.status === 'rework_required' ? 'warning' : 'info'}><span className="font-medium">Reviewer: </span>{w.reviewComment}</Notice>}
+      {d.missingSafety?.length > 0 && canChecklist && <Notice tone="warning">{w.status === 'assigned' ? 'Before you can start work, tick and save the mandatory safety items: ' : 'Mandatory safety items outstanding: '}{d.missingSafety.map(tr).join(', ')}</Notice>}
+      {w.reviewComment && <Notice tone={w.status === 'rework_required' ? 'warning' : 'info'}><span className="font-medium">{tr('Reviewer')}: </span>{w.reviewComment}</Notice>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Safety checklist" actions={canChecklist && <Button size="sm" variant="primary" loading={busy} onClick={save}>{online ? 'Save progress' : 'Save on device'}</Button>}>
           {!(w.safetyChecklist ?? []).length ? <EmptyState title="No safety checklist" /> : (
@@ -212,20 +213,20 @@ export function WorkOrderPanel({ data, openAction }: PanelProps) {
                 <li key={c.key}>
                   <label className="flex items-start gap-2 text-sm">
                     <input type="checkbox" className="mt-0.5" disabled={!canChecklist} checked={!!st[c.key]?.done} onChange={(e) => setState({ ...st, [c.key]: { ...st[c.key], done: e.target.checked } })} />
-                    <span>{c.label}{c.mandatory && <span className="text-red-700"> *</span>}</span>
+                    <span>{tr(c.label)}{c.mandatory && <span className="text-red-700"> *</span>}</span>
                   </label>
                 </li>
               ))}
             </ul>
           )}
           <div className="mt-4">
-            <label className="label" htmlFor="pct">Progress: {progress}%</label>
+            <label className="label" htmlFor="pct">{tf('Progress: {n}%', { n: progress })}</label>
             <input id="pct" type="range" min={0} max={100} step={5} value={progress} disabled={!canChecklist} onChange={(e) => setPct(Number(e.target.value))} className="w-full accent-brand-700" />
           </div>
         </Card>
         <Card title="Required photo evidence" actions={exec && online && (
           <div className="flex items-center gap-2">
-            <select className="input w-auto" value={evKey} onChange={(e) => setEvKey(e.target.value)} aria-label="Evidence item"><option value="">Evidence item…</option>{(w.requiredEvidence ?? []).map((e: any) => <option key={e.key} value={e.key}>{e.label}</option>)}</select>
+            <select className="input w-auto" value={evKey} onChange={(e) => setEvKey(e.target.value)} aria-label="Evidence item"><option value="">Evidence item…</option>{(w.requiredEvidence ?? []).map((e: any) => <option key={e.key} value={e.key}>{tr(e.label)}</option>)}</select>
             <label className={cx('inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium', (!evKey || busy) && 'pointer-events-none opacity-50')}>
               <Camera className="h-4 w-4" /> Capture<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
             </label>

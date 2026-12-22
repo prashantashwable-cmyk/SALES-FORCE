@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, CircleDot, Clock, Info, Loader2, MinusCirc
 import { stateOf, type Tone } from '@aiec/shared';
 import { humanize } from '../lib/meta';
 import { ApiError, errorMessage } from '../lib/api';
+import { tr, trNode } from '../i18n';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 export { cx };
@@ -25,7 +26,7 @@ export function Button({ variant = 'default', size = 'md', loading, children, cl
   return (
     <button type="button" className={cx(base, sizes[size], variants[variant], className)} disabled={disabled || loading} {...rest}>
       {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-      {children}
+      {trNode(children)}
     </button>
   );
 }
@@ -58,7 +59,7 @@ export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; chil
   return (
     <span title={title} className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap', t.cls)}>
       <t.Icon className="h-3 w-3" aria-hidden />
-      {children}
+      {trNode(children)}
     </span>
   );
 }
@@ -66,7 +67,7 @@ export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; chil
 export function StatusBadge({ machine, value }: { machine?: string | null; value: string | null | undefined }) {
   if (!value) return <span className="text-slate-400">—</span>;
   const st = machine ? stateOf(machine, value) : undefined;
-  return <Badge tone={st?.tone ?? GENERIC_TONE[value] ?? 'neutral'}>{st?.label ?? humanize(value)}</Badge>;
+  return <Badge tone={st?.tone ?? GENERIC_TONE[value] ?? 'neutral'}>{tr(st?.label ?? humanize(value))}</Badge>;
 }
 
 // ---------------------------------------------------------------------------
@@ -77,7 +78,7 @@ export function Card({ title, actions, children, className, bodyClass }: { title
     <section className={cx('card', className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
-          <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+          <h2 className="text-sm font-semibold text-slate-800">{trNode(title)}</h2>
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         </header>
       )}
@@ -90,8 +91,8 @@ export function PageHeader({ title, subtitle, actions, children }: { title: Reac
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-semibold text-slate-900">{title}</h1>
-        {subtitle && <div className="mt-0.5 text-sm text-slate-600">{subtitle}</div>}
+        <h1 className="truncate text-xl font-semibold text-slate-900">{trNode(title)}</h1>
+        {subtitle && <div className="mt-0.5 text-sm text-slate-600">{trNode(subtitle)}</div>}
         {children}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -102,7 +103,7 @@ export function PageHeader({ title, subtitle, actions, children }: { title: Reac
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 p-6 text-sm text-slate-500" role="status">
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {label}
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {tr(label)}
     </div>
   );
 }
@@ -115,7 +116,7 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <div className="min-w-0 flex-1">
-          <div className="font-medium">{errorMessage(error)}</div>
+          <div className="font-medium">{tr(errorMessage(error))}</div>
           {issues.length > 0 && (
             <ul className="mt-1 list-disc pl-4">
               {issues.slice(0, 8).map((i, n) => <li key={n}>{i.path ? <span className="font-mono text-xs">{i.path}: </span> : null}{i.message}</li>)}
@@ -134,7 +135,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warning' 
   return (
     <div className={cx('flex items-start gap-2 rounded-md border p-3 text-sm', cls)}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">{trNode(children)}</div>
     </div>
   );
 }
@@ -142,8 +143,8 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warning' 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-md border border-dashed border-slate-300 p-6 text-center">
-      <div className="text-sm font-medium text-slate-700">{title}</div>
-      {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
+      <div className="text-sm font-medium text-slate-700">{tr(title)}</div>
+      {children && <div className="mt-1 text-sm text-slate-500">{trNode(children)}</div>}
     </div>
   );
 }
@@ -154,7 +155,7 @@ export function KeyValues({ items, cols = 3 }: { items: { label: string; value: 
     <dl className={cx('grid grid-cols-1 gap-x-6 gap-y-3', grid)}>
       {items.map((it) => (
         <div key={it.label} className={cx('min-w-0', it.wide && 'sm:col-span-full')}>
-          <dt className="text-xs font-medium text-slate-500">{it.label}</dt>
+          <dt className="text-xs font-medium text-slate-500">{tr(it.label)}</dt>
           <dd className="mt-0.5 break-words text-sm text-slate-900">{it.value === null || it.value === undefined || it.value === '' ? <span className="text-slate-400">—</span> : it.value}</dd>
         </div>
       ))}
@@ -168,7 +169,7 @@ export function Tabs({ tabs, active, onChange }: { tabs: { key: string; label: R
       {tabs.map((t) => (
         <button key={t.key} role="tab" aria-selected={active === t.key} type="button" onClick={() => onChange(t.key)}
           className={cx('-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium', active === t.key ? 'border-brand-700 text-brand-800' : 'border-transparent text-slate-600 hover:text-slate-900')}>
-          {t.label}
+          {trNode(t.label)}
         </button>
       ))}
     </div>
@@ -193,7 +194,7 @@ export function Modal({ title, open, onClose, children, footer, wide }: { title:
       {open && (
         <div className="flex max-h-[85vh] flex-col">
           <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 id={titleId} className="text-base font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-base font-semibold">{trNode(title)}</h2>
             <button type="button" onClick={onClose} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button>
           </header>
           <div className="overflow-y-auto p-4">{children}</div>
@@ -224,7 +225,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={t.id} className={cx('pointer-events-auto flex items-start gap-2 rounded-md border px-3 py-2 text-sm shadow-md',
             t.tone === 'success' ? 'border-emerald-200 bg-white text-emerald-900' : t.tone === 'error' ? 'border-red-200 bg-white text-red-800' : 'border-slate-200 bg-white text-slate-800')}>
             {t.tone === 'success' ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" /> : t.tone === 'error' ? <XCircle className="mt-0.5 h-4 w-4 text-red-600" /> : <Info className="mt-0.5 h-4 w-4 text-slate-500" />}
-            <span>{t.text}</span>
+            <span>{tr(t.text)}</span>
           </div>
         ))}
       </div>
@@ -244,7 +245,7 @@ export function DataTable<T extends Record<string, any>>({ rows, columns, onRowC
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
-        <thead><tr>{columns.map((c) => <th key={c.key} className={cx('th', c.align === 'right' && 'text-right')}>{c.label}</th>)}</tr></thead>
+        <thead><tr>{columns.map((c) => <th key={c.key} className={cx('th', c.align === 'right' && 'text-right')}>{tr(c.label)}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={onRowClick ? 'cursor-pointer hover:bg-slate-50' : undefined}>

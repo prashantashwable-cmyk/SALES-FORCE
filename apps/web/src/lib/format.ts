@@ -1,3 +1,4 @@
+import { getLang } from '../i18n';
 import { formatINR, formatBps } from '@aiec/shared';
 
 export { formatINR, formatBps };
@@ -22,7 +23,7 @@ export function fmtRelative(v: string | Date | null | undefined) {
   if (!v) return '';
   const diff = (new Date(v).getTime() - Date.now()) / 1000;
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat('en-IN', { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(getLang() === 'mr' ? 'mr-IN' : 'en-IN', { numeric: 'auto' });
   if (abs < 60) return rtf.format(Math.round(diff), 'second');
   if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');

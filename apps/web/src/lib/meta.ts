@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
+import { tr } from '../i18n';
 
 export interface Meta {
   picklists: Record<string, { value: string; label: string }[]>;
@@ -15,7 +16,7 @@ export function useMeta() {
 
 export function picklistLabel(meta: Meta | undefined, list: string, value: string | null | undefined) {
   if (!value) return '';
-  return meta?.picklists[list]?.find((p) => p.value === value)?.label ?? humanize(value);
+  return tr(meta?.picklists[list]?.find((p) => p.value === value)?.label ?? humanize(value));
 }
 
 export function humanize(s: string | null | undefined) {

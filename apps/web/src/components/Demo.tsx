@@ -1,3 +1,4 @@
+import { tf, tr } from '../i18n';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
@@ -76,7 +77,7 @@ export function DemoRolePicker({ currentUserId, onDone }: { currentUserId?: stri
       <ErrorBox error={error} />
       {groups.map((g) => (
         <div key={g.title}>
-          <div className="pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.title}</div>
+          <div className="pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tr(g.title)}</div>
           <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
             {g.users.map((u) => {
               const key = u.roleKeys.find((k) => HINTS[k]);
@@ -84,10 +85,10 @@ export function DemoRolePicker({ currentUserId, onDone }: { currentUserId?: stri
               return (
                 <button key={u.id} type="button" disabled={!!busy || current} onClick={() => pick(u)}
                   className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-brand-50 disabled:cursor-default disabled:opacity-60"
-                  aria-label={`Sign in as ${u.roles.join(', ') || u.name}${dupRole(u) ? ` (${u.name})` : ''}`}>
+                  aria-label={tf('Sign in as {who}', { who: `${u.roles.map(tr).join(', ') || u.name}${dupRole(u) ? ` (${u.name})` : ''}` })}>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-slate-900">{u.roles.join(', ') || u.name}{dupRole(u) && <span className="font-normal text-slate-600"> · {u.name}</span>}{current && <span className="ml-2 text-xs font-normal text-slate-500">(current)</span>}</div>
-                    <div className="truncate text-xs text-slate-500">{key ? HINTS[key] : u.email}</div>
+                    <div className="text-sm font-medium text-slate-900">{u.roles.map(tr).join(', ') || u.name}{dupRole(u) && <span className="font-normal text-slate-600"> · {u.name}</span>}{current && <span className="ml-2 text-xs font-normal text-slate-500">({tr('current')})</span>}</div>
+                    <div className="truncate text-xs text-slate-500">{key ? tr(HINTS[key]) : u.email}</div>
                   </div>
                   {busy === u.id ? <Spinner /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />}
                 </button>

@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { StatusBadge, Badge } from '../components/ui';
 import { formatINR, formatBps, fmtDate, fmtDateTime } from './format';
 import { humanize, picklistLabel, useMeta } from './meta';
+import { tr } from '../i18n';
 
 /** Columns that hold integer paise. */
 export const MONEY_FIELDS = new Set([
@@ -24,8 +25,8 @@ export function isHiddenField(k: string) { return HIDDEN.has(k); }
 /** Fields shown on a record page header strip, never repeated in details. */
 export function fieldLabel(k: string) {
   const special: Record<string, string> = { gstin: 'GSTIN', pan: 'PAN', bankIfsc: 'Bank IFSC', hsnSac: 'HSN / SAC', taxRateBps: 'Tax rate', rateBps: 'Rate', marginBps: 'Margin', percentageBps: 'Share', mobile: 'Mobile', sku: 'SKU' };
-  if (special[k]) return special[k];
-  return humanize(k.replace(/Id$/, '').replace(/Bps$/, ''));
+  if (special[k]) return tr(special[k]);
+  return tr(humanize(k.replace(/Id$/, '').replace(/Bps$/, '')));
 }
 
 export function FieldValue({ field, value, refs, machine, object }: { field: string; value: any; refs?: Record<string, Record<string, string>>; machine?: string | null; object?: string }) {
@@ -47,11 +48,11 @@ export function FieldValue({ field, value, refs, machine, object }: { field: str
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return <span>{fmtDate(value)}</span>;
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) return <span>{fmtDateTime(value)}</span>;
   if (Array.isArray(value)) {
-    if (value.every((v) => typeof v !== 'object')) return <span>{value.map((v) => humanize(String(v))).join(', ') || '—'}</span>;
+    if (value.every((v) => typeof v !== 'object')) return <span>{value.map((v) => tr(humanize(String(v)))).join(', ') || '—'}</span>;
     return <span className="text-slate-600">{value.length} item{value.length === 1 ? '' : 's'}</span>;
   }
   if (typeof value === 'object') return <code className="block max-h-40 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs">{JSON.stringify(value, null, 2)}</code>;
   if (typeof value === 'number') return <span className="tabular-nums">{value.toLocaleString('en-IN')}</span>;
-  if (['category', 'type', 'entryType', 'triggerType', 'direction', 'visitType', 'inspectionType', 'basis', 'collectionMode', 'partnerRole', 'currentPhase'].includes(field)) return <span>{humanize(value)}</span>;
+  if (['category', 'type', 'entryType', 'triggerType', 'direction', 'visitType', 'inspectionType', 'basis', 'collectionMode', 'partnerRole', 'currentPhase'].includes(field)) return <span>{tr(humanize(value))}</span>;
   return <span className="whitespace-pre-wrap">{String(value)}</span>;
 }

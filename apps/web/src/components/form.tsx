@@ -1,3 +1,4 @@
+import { tr, tf } from '../i18n';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
@@ -60,25 +61,25 @@ export function toPayload(fields: FieldDef[], values: FormValues): { payload: Re
   for (const f of fields) {
     const raw = values[f.name];
     const blank = raw === '' || raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0);
-    if (f.required && blank && f.type !== 'boolean') { errors[f.name] = `${f.label} is required`; continue; }
+    if (f.required && blank && f.type !== 'boolean') { errors[f.name] = tf('{label} is required', { label: tr(f.label) }); continue; }
     switch (f.type) {
       case 'money': {
         const p = rupeesToPaiseInput(String(raw ?? ''));
-        if (Number.isNaN(p)) errors[f.name] = 'Enter an amount in rupees, up to 2 decimals';
+        if (Number.isNaN(p)) errors[f.name] = tr('Enter an amount in rupees, up to 2 decimals');
         else payload[f.name] = p;
         break;
       }
       case 'percent': {
         if (blank) { payload[f.name] = null; break; }
         const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > 100) errors[f.name] = 'Enter a percentage between 0 and 100';
+        if (!Number.isFinite(n) || n < 0 || n > 100) errors[f.name] = tr('Enter a percentage between 0 and 100');
         else payload[f.name] = Math.round(n * 100);
         break;
       }
       case 'number': {
         if (blank) { payload[f.name] = null; break; }
         const n = Number(raw);
-        if (!Number.isFinite(n)) errors[f.name] = 'Enter a number';
+        if (!Number.isFinite(n)) errors[f.name] = tr('Enter a number');
         else payload[f.name] = n;
         break;
       }
@@ -106,15 +107,15 @@ export function FormFields({ fields, values, onChange, errors = {}, disabled }: 
           {f.type === 'boolean' ? (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={!!values[f.name]} disabled={disabled} onChange={(e) => onChange(f.name, e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-700" />
-              {f.label}
+              {tr(f.label)}
             </label>
           ) : (
             <>
-              <label className="label" htmlFor={`f-${f.name}`}>{f.label}{f.required && <span className="text-red-600"> *</span>}</label>
+              <label className="label" htmlFor={`f-${f.name}`}>{tr(f.label)}{f.required && <span className="text-red-600"> *</span>}</label>
               <FieldInput f={f} value={values[f.name]} onChange={(v) => onChange(f.name, v)} disabled={disabled} />
             </>
           )}
-          {f.help && <p className="mt-1 text-xs text-slate-500">{f.help}</p>}
+          {f.help && <p className="mt-1 text-xs text-slate-500">{typeof f.help === 'string' ? tr(f.help) : f.help}</p>}
           {errors[f.name] && <p className="mt-1 text-xs text-red-700">{errors[f.name]}</p>}
         </div>
       ))}
@@ -126,18 +127,18 @@ function FieldInput({ f, value, onChange, disabled }: { f: FieldDef; value: any;
   const meta = useMeta();
   const id = `f-${f.name}`;
   switch (f.type) {
-    case 'textarea': return <textarea id={id} className="input min-h-[80px]" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder={f.placeholder} />;
+    case 'textarea': return <textarea id={id} className="input min-h-[80px]" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder={f.placeholder ? tr(f.placeholder) : undefined} />;
     case 'json': return <textarea id={id} className="input min-h-[160px] font-mono text-xs" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} spellCheck={false} />;
     case 'select': return (
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled}>
-        <option value="">Select…</option>
-        {f.options?.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <option value="">{tr('Select…')}</option>
+        {f.options?.map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}
       </select>
     );
     case 'picklist': return (
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={disabled}>
-        <option value="">Select…</option>
-        {(meta.data?.picklists[f.list!] ?? []).map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        <option value="">{tr('Select…')}</option>
+        {(meta.data?.picklists[f.list!] ?? []).map((p) => <option key={p.value} value={p.value}>{tr(p.label)}</option>)}
       </select>
     );
     case 'money': return (
@@ -190,13 +191,13 @@ export function RefPicker({ id, object, value, onChange, filters, disabled, empt
   const hasSelected = value && rows.some((r) => r.id === value);
   return (
     <div className="flex flex-col gap-1">
-      <input aria-label="Search" className="input" placeholder="Type to search…" value={search} onChange={(e) => setSearch(e.target.value)} disabled={disabled} />
+      <input aria-label="Search" className="input" placeholder={tr('Type to search…')} value={search} onChange={(e) => setSearch(e.target.value)} disabled={disabled} />
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} disabled={disabled}>
-        <option value="">{opts.isLoading ? 'Loading…' : opts.isError ? 'Not available' : rows.length ? 'Select…' : 'No matches'}</option>
+        <option value="">{tr(opts.isLoading ? 'Loading…' : opts.isError ? 'Not available' : rows.length ? 'Select…' : 'No matches')}</option>
         {value && !hasSelected && <option value={value}>{selected.data?.title ?? 'Selected record'}</option>}
         {rows.map((r) => <option key={r.id} value={r.id}>{r._title}</option>)}
       </select>
-      {emptyText && !search && !value && opts.isSuccess && !rows.length && <p className="text-xs text-amber-800">{emptyText}</p>}
+      {emptyText && !search && !value && opts.isSuccess && !rows.length && <p className="text-xs text-amber-800">{tr(emptyText)}</p>}
     </div>
   );
 }
@@ -207,10 +208,10 @@ function MultiRefPicker({ object, value, onChange, filters, disabled }: { object
   const rows = opts.data?.rows ?? [];
   return (
     <div className="rounded-md border border-slate-300 p-2">
-      <input aria-label="Search" className="input mb-2" placeholder="Type to search…" value={search} onChange={(e) => setSearch(e.target.value)} disabled={disabled} />
+      <input aria-label="Search" className="input mb-2" placeholder={tr('Type to search…')} value={search} onChange={(e) => setSearch(e.target.value)} disabled={disabled} />
       <div className="max-h-48 space-y-1 overflow-y-auto">
-        {opts.isLoading && <div className="text-xs text-slate-500">Loading…</div>}
-        {!opts.isLoading && !rows.length && <div className="text-xs text-slate-500">No matches</div>}
+        {opts.isLoading && <div className="text-xs text-slate-500">{tr('Loading…')}</div>}
+        {!opts.isLoading && !rows.length && <div className="text-xs text-slate-500">{tr('No matches')}</div>}
         {rows.map((r) => (
           <label key={r.id} className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={value.includes(r.id)} disabled={disabled} onChange={(e) => onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))} />
@@ -231,7 +232,7 @@ export function UserPicker({ id, role, partnerId, value, onChange, disabled }: {
   const dir = useDirectory(role, partnerId);
   return (
     <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} disabled={disabled}>
-      <option value="">{dir.isLoading ? 'Loading…' : dir.data?.rows.length ? 'Select a person…' : 'No eligible users'}</option>
+      <option value="">{tr(dir.isLoading ? 'Loading…' : dir.data?.rows.length ? 'Select a person…' : 'No eligible users')}</option>
       {dir.data?.rows.map((u) => <option key={u.id} value={u.id}>{u.name}{u.title ? ` — ${u.title}` : ''}</option>)}
     </select>
   );
@@ -242,7 +243,7 @@ function MultiUserPicker({ role, partnerId, value, onChange, disabled }: { role?
   return (
     <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-300 p-2">
       {dir.isLoading && <div className="text-xs text-slate-500">Loading…</div>}
-      {!dir.isLoading && !dir.data?.rows.length && <div className="text-xs text-slate-500">No eligible users</div>}
+      {!dir.isLoading && !dir.data?.rows.length && <div className="text-xs text-slate-500">{tr('No eligible users')}</div>}
       {dir.data?.rows.map((u) => (
         <label key={u.id} className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={value.includes(u.id)} disabled={disabled} onChange={(e) => onChange(e.target.checked ? [...value, u.id] : value.filter((x) => x !== u.id))} />
@@ -314,7 +315,7 @@ export function ActionDialog({ spec, open, onClose, onDone }: { spec: ActionSpec
         <Button variant={spec.danger ? 'danger' : 'primary'} onClick={submit} loading={busy}>{spec.submitLabel ?? 'Save'}</Button>
       </>}>
       <div className="space-y-3">
-        {spec.intro && <div className="text-sm text-slate-600">{spec.intro}</div>}
+        {spec.intro && <div className="text-sm text-slate-600">{typeof spec.intro === 'string' ? tr(spec.intro) : spec.intro}</div>}
         <ErrorBox error={error} />
         {spec.fields.length > 0 && <FormFields fields={spec.fields} values={values} onChange={(n, v) => setValues((s) => ({ ...s, [n]: v }))} errors={errors} />}
       </div>

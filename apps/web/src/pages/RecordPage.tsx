@@ -11,6 +11,7 @@ import { OBJECT_UI } from '../lib/objects';
 import { useActionDialog, type ActionSpec, type FieldDef } from '../components/form';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorBox, KeyValues, PageHeader, Spinner, StatusBadge, Tabs, useToast } from '../components/ui';
 import { PANELS, HEADER_ACTIONS, TRANSITION_OVERRIDES } from '../panels';
+import { tr, tf } from '../i18n';
 
 export interface RecordData {
   object: string; label: string; title: string; record: any; refs: Record<string, Record<string, string>>;
@@ -51,7 +52,7 @@ export function RecordPage() {
     if (t.requires.includes('reason')) fields.push(object === 'lead' && t.action === 'mark_lost' ? { name: 'reason', label: 'Reason', type: 'picklist', list: 'lost_reason', required: true } : { name: 'reason', label: 'Reason', type: 'textarea', required: true });
     if (t.requires.includes('comment')) fields.push({ name: 'comment', label: 'Comment', type: 'textarea', required: true });
     if (!fields.length) fields.push({ name: 'comment', label: 'Comment (optional)', type: 'textarea' });
-    return { title: `${t.label}: ${data.title}`, path: `/api/records/${object}/${id}/transition`, fields, extra: { action: t.action, version: r.version }, submitLabel: t.label, danger: t.intent === 'danger', success: `${t.label} — done` };
+    return { title: `${tr(t.label)}: ${data.title}`, path: `/api/records/${object}/${id}/transition`, fields, extra: { action: t.action, version: r.version }, submitLabel: tr(t.label), danger: t.intent === 'danger', success: `${t.label} — done` };
   };
 
   const tabs = [
@@ -67,8 +68,8 @@ export function RecordPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <Link to={`/o/${object}`} className="mb-2 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900"><ChevronLeft className="h-4 w-4" />{def?.plural ?? 'Back'}</Link>
-      <PageHeader title={data.title} subtitle={<span className="flex flex-wrap items-center gap-2">{data.label}{status && <StatusBadge machine={def?.machine} value={status} />}{r.health && <StatusBadge value={r.health} />}{r.updatedAt && <span className="text-xs text-slate-500">Updated {fmtRelative(r.updatedAt)}</span>}</span>}
+      <Link to={`/o/${object}`} className="mb-2 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900"><ChevronLeft className="h-4 w-4" />{tr(def?.plural ?? 'Back')}</Link>
+      <PageHeader title={data.title} subtitle={<span className="flex flex-wrap items-center gap-2">{tr(data.label)}{status && <StatusBadge machine={def?.machine} value={status} />}{r.health && <StatusBadge value={r.health} />}{r.updatedAt && <span className="text-xs text-slate-500">{tr('Updated')} {fmtRelative(r.updatedAt)}</span>}</span>}
         actions={<>
           {HEADER_ACTIONS[object] && (() => { const HA = HEADER_ACTIONS[object]; return <HA {...panelProps} />; })()}
           {data.transitions.map((t) => {
@@ -109,7 +110,7 @@ function Overview({ data, machine }: { data: RecordData; machine?: string | null
           { label: 'Last updated', value: fmtDateTime(r.updatedAt) },
           { label: 'Updated by', value: <FieldValue field="updatedBy" value={r.updatedBy} refs={data.refs} /> },
           { label: 'Version', value: r.version },
-          { label: 'Editable by you', value: <Badge tone={data.editable ? 'success' : 'neutral'}>{data.editable ? 'Yes' : 'Read only'}</Badge> },
+          { label: 'Editable by you', value: <Badge tone={data.editable ? 'success' : 'neutral'}>{tr(data.editable ? 'Yes' : 'Read only')}</Badge> },
         ]} />
       </Card>
     </div>
@@ -125,9 +126,9 @@ function RelatedList({ object, id, rel }: { object: string; id: string; rel: Rec
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
   return (
-    <Card title={`${rel.label} (${q.data!.total})`} bodyClass="p-0">
-      <DataTable rows={q.data!.rows} empty={`No ${rel.label.toLowerCase()} yet`} onRowClick={(row) => nav(`/r/${rel.object}/${row.id}`)}
-        columns={cols.map((c) => ({ key: c, label: c === '_title' ? 'Name' : fieldLabel(c), render: (row: any) => c === '_title' ? row._title : <FieldValue field={c} value={row[c]} refs={q.data!.refs} machine={machine} /> }))} />
+    <Card title={`${tr(rel.label)} (${q.data!.total})`} bodyClass="p-0">
+      <DataTable rows={q.data!.rows} empty={tf('No {what} yet', { what: tr(rel.label).toLowerCase() })} onRowClick={(row) => nav(`/r/${rel.object}/${row.id}`)}
+        columns={cols.map((c) => ({ key: c, label: c === '_title' ? tr('Name') : fieldLabel(c), render: (row: any) => c === '_title' ? row._title : <FieldValue field={c} value={row[c]} refs={q.data!.refs} machine={machine} /> }))} />
     </Card>
   );
 }
@@ -205,13 +206,13 @@ export function UploadButton({ object, id, category, label = 'Upload document', 
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {!category && (
-          <select className="input w-auto" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Document category">
+          <select className="input w-auto" value={cat} onChange={(e) => setCat(e.target.value)} aria-label={tr('Document category')}>
             <option value="">Category…</option>
-            {(meta.data?.picklists.document_category ?? []).map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            {(meta.data?.picklists.document_category ?? []).map((p) => <option key={p.value} value={p.value}>{tr(p.label)}</option>)}
           </select>
         )}
         <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50 ${busy || (!category && !cat) ? 'pointer-events-none opacity-50' : ''}`}>
-          <FileUp className="h-4 w-4" /> {busy ? 'Uploading…' : label}
+          <FileUp className="h-4 w-4" /> {tr(busy ? 'Uploading…' : label)}
           <input type="file" className="sr-only" disabled={busy || (!category && !cat)} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
         </label>
       </div>

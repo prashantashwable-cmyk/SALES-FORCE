@@ -90,3 +90,19 @@ test('sign out returns to the login page and the session no longer works', async
   const me = await page.evaluate(() => fetch('/api/auth/me').then((r) => r.status));
   expect(me).toBe(401);
 });
+
+test('Marathi switch translates the interface, is remembered, and switches back', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /View in Marathi/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'mr-IN');
+  await expect(page.getByLabel('पासवर्ड')).toBeVisible();
+  await page.locator('#email').fill(`salesrep@${D}`);
+  await page.locator('#password').fill(E2E_PASSWORD);
+  await page.getByRole('button', { name: 'लॉगिन करा', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'लीड्स', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'लीड्स', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /View in English/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-IN');
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Leads', exact: true })).toBeVisible();
+});

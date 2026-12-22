@@ -43,7 +43,7 @@ These are shared by every module:
 |---|---|
 | Shared package unit tests (pricing, money, workflows, schemas) | **30 / 30 pass** |
 | API journey and security tests (vitest, real PostgreSQL): all six business journeys end to end by the owning roles, plus isolation, lockout, CSRF, concurrency, DB-level immutability, webhook signatures and bank-detail masking; demo mode (off by default, sample-only, session revocation, reset guard and cooldown) | **46 / 46 pass** |
-| Browser smoke tests (Playwright, real API and DB, sample data): sign-in failure, lead creation with validation, admin denied to a sales rep, partner portal isolation, cost hidden from a sales rep, dashboard and reports, every admin section, sign-out | **8 / 8 pass** |
+| Browser smoke tests (Playwright, real API and DB, sample data): sign-in failure, lead creation with validation, admin denied to a sales rep, partner portal isolation, cost hidden from a sales rep, dashboard and reports, every admin section, sign-out, Marathi language switch | **9 / 9 pass** |
 | TypeScript strict typecheck (API and web) and production builds | pass |
 | Production bundle started with `NODE_ENV=production`: migrations, health, web app served | pass |
 | Intermediate UI screenshots reviewed during the build: login, dashboard, lead list and record, validation, lead creation, qualify, opportunity, quotation builder, partner onboarding and profile, tasks, approvals, reports (run), sync, admin users, roles, settings, workflows, audit and system, profile, lead import | reviewed (stored locally in `screenshots/`, not committed) |
@@ -53,9 +53,13 @@ These are shared by every module:
 | Whole lifecycle driven in a phone-sized browser, one role at a time (sample data): lead → survey → quotation accepted → partner invitation, proposal, compliance review, comparison, two-person selection approval → project → work order (technician accepts, safety checklist, start, photo evidence with GPS, submit; PM approves) → material and final inspections → milestone invoice, payment recorded and verified by a second finance user → handover checklist, customer acceptance in the portal, project completed → elevator registered → customer reports an issue → partner accepts, dispatches, technician resolves → customer confirms and rates | verified |
 | Bugs found by that run and fixed (each with a regression test where it is server-side): partner saw customer names through reference labels; requesters saw their own approvals; technicians could not act on their work orders (assignment flag missing); safety checklist only editable after *Start Work*, which requires it; re-assigning the same technician failed; customers were offered project tabs they cannot read; unknown record types returned 500; no way to register an elevator in the app; blank warranty rejected; *Raise invoice* offered twice; *Verify* offered to the person who recorded the payment; 34 form labels not linked to inputs | fixed |
 
+| Marathi language switch (header and login page): about 1,250 interface strings — navigation, buttons, statuses, field names, forms, dashboards, messages. Remembered per device; `<html lang>` set to `mr-IN`. Untranslated text falls back to English; record data (names, notes) is never translated; amounts and dates keep the Indian English format | verified (e2e + phone screenshots) |
+
 ## 3. Limitations
 
 These are the known limitations; read them before any production use:
+
+0. **Marathi translation is machine-assisted.** Have a native Marathi speaker review the dictionary (`apps/web/src/i18n/mr-*.ts`) before customer-facing or contractual use. Server error messages and some long help texts are still English, and PDF quotations are English only.
 
 1. **No external integration is configured or tested.**
    - Email, SMS, WhatsApp, payment gateway and accounting export are implemented as adapters with status reporting only.

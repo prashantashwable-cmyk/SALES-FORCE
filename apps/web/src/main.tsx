@@ -5,6 +5,7 @@ import { ApiError } from './lib/api';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/ui';
 import { App } from './App';
+import { LanguageProvider } from './i18n';
 import './index.css';
 
 const qc = new QueryClient({
@@ -16,11 +17,13 @@ const qc = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
-      <ToastProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ToastProvider>
+      <LanguageProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </ToastProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   </StrictMode>,
 );
