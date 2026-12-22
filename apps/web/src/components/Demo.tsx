@@ -58,6 +58,10 @@ export function DemoRolePicker({ currentUserId, onDone }: { currentUserId?: stri
     } catch (e) { setError(e); } finally { setBusy(null); }
   };
 
+  // Two users with the same role (e.g. two sales managers for maker-checker approvals): show names.
+  const roleCount = new Map<string, number>();
+  for (const u of q.data.users) roleCount.set(u.roles.join(','), (roleCount.get(u.roles.join(',')) ?? 0) + 1);
+  const dupRole = (u: DemoUser) => (roleCount.get(u.roles.join(',')) ?? 0) > 1;
   const used = new Set<string>();
   const groups = GROUPS.map((g) => {
     const users = q.data!.users.filter((u) => !used.has(u.id) && u.roleKeys.some((k) => g.keys.includes(k)));
@@ -80,9 +84,9 @@ export function DemoRolePicker({ currentUserId, onDone }: { currentUserId?: stri
               return (
                 <button key={u.id} type="button" disabled={!!busy || current} onClick={() => pick(u)}
                   className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-brand-50 disabled:cursor-default disabled:opacity-60"
-                  aria-label={`Sign in as ${u.roles.join(', ') || u.name}`}>
+                  aria-label={`Sign in as ${u.roles.join(', ') || u.name}${dupRole(u) ? ` (${u.name})` : ''}`}>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-slate-900">{u.roles.join(', ') || u.name}{current && <span className="ml-2 text-xs font-normal text-slate-500">(current)</span>}</div>
+                    <div className="text-sm font-medium text-slate-900">{u.roles.join(', ') || u.name}{dupRole(u) && <span className="font-normal text-slate-600"> · {u.name}</span>}{current && <span className="ml-2 text-xs font-normal text-slate-500">(current)</span>}</div>
                     <div className="truncate text-xs text-slate-500">{key ? HINTS[key] : u.email}</div>
                   </div>
                   {busy === u.id ? <Spinner /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />}

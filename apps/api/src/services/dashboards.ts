@@ -265,6 +265,7 @@ export async function myDashboard(tx: Executor, a: Actor) {
     from tasks where org_id = ${a.orgId}`) : {};
   const approvals = a.kind === 'internal' && has(a, 'approvals.decide')
     ? await row(tx, sql`select count(*) c from approval_requests where org_id = ${a.orgId} and status = 'pending'
+        and requested_by is distinct from ${a.userId}
         and ${a.roles.includes('super_admin') ? sql`true` : sql`(levels -> current_level ->> 'role') in (${sql.join(a.roles.map((r) => sql`${r}`), sql`, `)})`}`)
     : {};
   return {

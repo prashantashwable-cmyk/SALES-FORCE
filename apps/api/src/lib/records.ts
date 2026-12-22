@@ -143,7 +143,19 @@ export async function resolveRefs(db: Executor, actor: Actor, rows: any[]): Prom
     const cols = getTableColumns(meta.table) as Record<string, any>;
     const sel = Object.fromEntries(meta.cols.map((c) => [c, cols[c]]));
     const found = await db.select(sel).from(meta.table).where(and(inArray(cols.id, [...ids]), cols.orgId ? eq(cols.orgId, actor.orgId) : undefined));
-    out[obj] = Object.fromEntries((found as any[]).map((r) => [r.id, meta.label(r)]));
+    // Partner and customer users get a full label only for records they may open. For anything
+    // else they see the reference number at most — a label such as "OPP-… · <customer name>"
+    // would otherwise disclose customer identity or another partner's data.
+    let visible: Set<string> | null = null;
+    const def = OBJECTS[obj];
+    if (actor.kind !== 'internal' && obj !== 'user' && def) {
+      const conds = baseConditions(def, actor);
+      const dcols = getTableColumns(def.table) as Record<string, any>;
+      const ok = conds ? await db.select({ id: dcols.id }).from(def.table).where(and(inArray(dcols.id, [...ids]), ...conds)) : [];
+      visible = new Set((ok as any[]).map((r) => r.id));
+    }
+    const restricted = (r: any) => (typeof r.number === 'string' ? r.number : 'Restricted');
+    out[obj] = Object.fromEntries((found as any[]).map((r) => [r.id, !visible || visible.has(r.id) ? meta.label(r) : restricted(r)]));
   }));
   // The system actor appears as "AIEC Automation"
   for (const r of rows) {

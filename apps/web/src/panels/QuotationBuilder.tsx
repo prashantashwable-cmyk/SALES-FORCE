@@ -102,7 +102,7 @@ export function QuotationBuilder({ init, open, onClose, onSaved }: { init: Build
   };
 
   const S = (k: keyof Specs, label: string, type = 'text') => (
-    <div><label className="label">{label}</label><input className="input" type={type} value={specs[k]} onChange={(e) => setSpecs((s) => ({ ...s, [k]: e.target.value }))} /></div>
+    <label className="block"><span className="label">{label}</span><input className="input" type={type} value={specs[k]} onChange={(e) => setSpecs((s) => ({ ...s, [k]: e.target.value }))} /></label>
   );
 
   return (
@@ -111,20 +111,20 @@ export function QuotationBuilder({ init, open, onClose, onSaved }: { init: Build
       <div className="space-y-4">
         <ErrorBox error={err} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-2"><label className="label">Title *</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-          <div><label className="label">Valid until (blank = default {qset?.validityDays ?? ''} days)</label><input className="input" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></div>
+          <label className="block sm:col-span-2"><span className="label">Title *</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+          <label className="block"><span className="label">Valid until (blank = default {qset?.validityDays ?? ''} days)</span><input className="input" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></label>
         </div>
         <Card title="Elevator specification">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div><label className="label">Category *</label>
-              <select className="input" value={specs.elevatorCategory} onChange={(e) => setSpecs((s) => ({ ...s, elevatorCategory: e.target.value }))}>
+            <div><label className="label" htmlFor="qb-category">Category *</label>
+              <select id="qb-category" className="input" value={specs.elevatorCategory} onChange={(e) => setSpecs((s) => ({ ...s, elevatorCategory: e.target.value }))}>
                 <option value="">Select…</option>{(meta.data?.picklists.elevator_category ?? []).map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
               </select>
             </div>
             {S('floors', 'Floors *', 'number')}{S('stops', 'Stops *', 'number')}{S('liftCount', 'Number of lifts *', 'number')}
             {S('capacityKg', 'Capacity (kg)', 'number')}{S('passengers', 'Passengers', 'number')}{S('speedMps', 'Speed (m/s)', 'number')}{S('doorConfiguration', 'Door configuration')}
             {S('operation', 'Operation / control')}{S('finish', 'Cabin finish')}
-            <div className="col-span-2"><label className="label">Specification notes</label><input className="input" value={specs.notes} onChange={(e) => setSpecs((s) => ({ ...s, notes: e.target.value }))} /></div>
+            <label className="block col-span-2"><span className="label">Specification notes</span><input className="input" value={specs.notes} onChange={(e) => setSpecs((s) => ({ ...s, notes: e.target.value }))} /></label>
           </div>
         </Card>
         <Card title="Line items" bodyClass="p-0" actions={<Button size="sm" onClick={() => setLines((l) => [...l, emptyLine(defaultTax)])}><Plus className="h-3.5 w-3.5" /> Add line</Button>}>
@@ -150,7 +150,7 @@ export function QuotationBuilder({ init, open, onClose, onSaved }: { init: Build
             </table>
           </div>
           <div className="flex flex-wrap items-end justify-between gap-4 border-t border-slate-200 p-4">
-            <div className="w-48"><label className="label">Overall discount ₹</label><input className="input tabular-nums" inputMode="decimal" value={headerDiscount} onChange={(e) => setHeaderDiscount(e.target.value)} /></div>
+            <label className="block w-48"><span className="label">Overall discount ₹</span><input className="input tabular-nums" inputMode="decimal" value={headerDiscount} onChange={(e) => setHeaderDiscount(e.target.value)} /></label>
             {preview && (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
                 <dt className="text-slate-600">Subtotal</dt><dd className="text-right tabular-nums">{formatINR(preview.subtotal)}</dd>
@@ -166,9 +166,9 @@ export function QuotationBuilder({ init, open, onClose, onSaved }: { init: Build
           <div className="space-y-2">
             {milestones.map((m, i) => (
               <div key={i} className="grid grid-cols-12 items-end gap-2">
-                <div className="col-span-6"><label className="label">Milestone</label><input className="input" value={m.name} onChange={(e) => setMilestones((ms) => ms.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} /></div>
-                <div className="col-span-2"><label className="label">Share %</label><input className="input" inputMode="decimal" value={m.pct} onChange={(e) => setMilestones((ms) => ms.map((x, n) => (n === i ? { ...x, pct: e.target.value } : x)))} /></div>
-                <div className="col-span-2"><label className="label">Due after (days)</label><input className="input" inputMode="numeric" value={m.dueDays} onChange={(e) => setMilestones((ms) => ms.map((x, n) => (n === i ? { ...x, dueDays: e.target.value } : x)))} /></div>
+                <label className="block col-span-6"><span className="label">Milestone</span><input className="input" value={m.name} onChange={(e) => setMilestones((ms) => ms.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} /></label>
+                <label className="block col-span-2"><span className="label">Share %</span><input className="input" inputMode="decimal" value={m.pct} onChange={(e) => setMilestones((ms) => ms.map((x, n) => (n === i ? { ...x, pct: e.target.value } : x)))} /></label>
+                <label className="block col-span-2"><span className="label">Due after (days)</span><input className="input" inputMode="numeric" value={m.dueDays} onChange={(e) => setMilestones((ms) => ms.map((x, n) => (n === i ? { ...x, dueDays: e.target.value } : x)))} /></label>
                 <div className="col-span-2"><Button variant="ghost" onClick={() => setMilestones((ms) => ms.filter((_, n) => n !== i))}><Trash2 className="h-4 w-4" /> Remove</Button></div>
               </div>
             ))}
@@ -178,7 +178,7 @@ export function QuotationBuilder({ init, open, onClose, onSaved }: { init: Build
         <Card title="Terms">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {(['delivery', 'warranty', 'exclusions', 'commercial'] as const).map((k) => (
-              <div key={k}><label className="label">{k[0].toUpperCase() + k.slice(1)} terms</label><textarea className="input min-h-[80px]" value={terms[k]} onChange={(e) => setTerms((t) => ({ ...t, [k]: e.target.value }))} /></div>
+              <label key={k} className="block"><span className="label">{k[0].toUpperCase() + k.slice(1)} terms</span><textarea className="input min-h-[80px]" value={terms[k]} onChange={(e) => setTerms((t) => ({ ...t, [k]: e.target.value }))} /></label>
             ))}
           </div>
         </Card>

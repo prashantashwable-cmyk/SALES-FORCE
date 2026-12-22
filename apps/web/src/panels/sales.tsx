@@ -150,9 +150,9 @@ export function InvitePartnersPage({ id }: { id: string }) {
       </Card>
       <Card title="Invitation">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div><label className="label">Response due</label><input type="datetime-local" className="input" value={due} onChange={(e) => setDue(e.target.value)} /></div>
-          <div><label className="label">Share quotation scope (optional)</label><select className="input" value={quotationId} onChange={(e) => setQuotationId(e.target.value)}><option value="">None</option>{quotes.data?.rows.map((x) => <option key={x.id} value={x.id}>{x._title}</option>)}</select></div>
-          <div className="sm:col-span-2"><label className="label">Note to partners</label><textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <label className="block"><span className="label">Response due</span><input type="datetime-local" className="input" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+          <label className="block"><span className="label">Share quotation scope (optional)</span><select className="input" value={quotationId} onChange={(e) => setQuotationId(e.target.value)}><option value="">None</option>{quotes.data?.rows.map((x) => <option key={x.id} value={x.id}>{x._title}</option>)}</select></label>
+          <label className="block sm:col-span-2"><span className="label">Note to partners</span><textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} /></label>
         </div>
         <p className="mt-2 text-xs text-slate-500">Partners see the scope and site location (city/state) only. Customer identity, contact details and AIEC pricing are not shared before selection.</p>
         <div className="mt-3 flex justify-end"><Button variant="primary" disabled={!sel.length} loading={busy} onClick={send}>Send {sel.length || ''} invitation{sel.length === 1 ? '' : 's'}</Button></div>
@@ -227,7 +227,7 @@ function SelectDialog({ spec, onClose }: { spec: { id: string; version: number; 
         <h2 className="text-base font-semibold">Request selection of {spec.name}</h2>
         <div className="mt-3 space-y-3">
           <ErrorBox error={err} />
-          <div><label className="label">Justification *</label><textarea className="input min-h-[100px]" value={j} onChange={(e) => setJ(e.target.value)} /></div>
+          <label className="block"><span className="label">Justification *</span><textarea className="input min-h-[100px]" value={j} onChange={(e) => setJ(e.target.value)} /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cust} onChange={(e) => setCust(e.target.checked)} /> Customer chose this partner</label>
         </div>
         <div className="mt-4 flex justify-end gap-2"><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} onClick={go}>Send for approval</Button></div>
@@ -326,17 +326,17 @@ export function SurveyPanel({ data }: PanelProps) {
       <Card title="Site assessment">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {REPORT_FIELDS.map(([k, label]) => (
-            <div key={k}><label className="label">{label}</label><textarea className="input min-h-[70px]" disabled={!editable} value={rep[k] ?? ''} onChange={(e) => setReport({ ...rep, [k]: e.target.value })} /></div>
+            <label key={k} className="block"><span className="label">{label}</span><textarea className="input min-h-[70px]" disabled={!editable} value={rep[k] ?? ''} onChange={(e) => setReport({ ...rep, [k]: e.target.value })} /></label>
           ))}
-          <div><label className="label">Site readiness</label>
-            <select className="input" disabled={!editable} value={rd} onChange={(e) => setReadiness(e.target.value)}>
+          <div><label className="label" htmlFor="sv-readiness">Site readiness</label>
+            <select id="sv-readiness" className="input" disabled={!editable} value={rd} onChange={(e) => setReadiness(e.target.value)}>
               <option value="">Not assessed</option><option value="ready">Ready</option><option value="ready_with_conditions">Ready with conditions</option><option value="not_ready">Not ready</option>
             </select>
           </div>
-          <div><label className="label">GPS location</label>
-            <div className="flex gap-2"><input className="input" placeholder="Lat" value={lat} disabled={!editable} onChange={(e) => setGeo({ lat: e.target.value, lng: String(lng) })} /><input className="input" placeholder="Lng" value={lng} disabled={!editable} onChange={(e) => setGeo({ lat: String(lat), lng: e.target.value })} />{editable && <Button onClick={locate} aria-label="Use my location"><MapPin className="h-4 w-4" /></Button>}</div>
+          <div><span className="label">GPS location</span>
+            <div className="flex gap-2"><input className="input" placeholder="Lat" aria-label="Latitude" value={lat} disabled={!editable} onChange={(e) => setGeo({ lat: e.target.value, lng: String(lng) })} /><input className="input" placeholder="Lng" aria-label="Longitude" value={lng} disabled={!editable} onChange={(e) => setGeo({ lat: String(lat), lng: e.target.value })} />{editable && <Button onClick={locate} aria-label="Use my location"><MapPin className="h-4 w-4" /></Button>}</div>
           </div>
-          <div className="sm:col-span-2"><label className="label">Observations</label><textarea className="input min-h-[80px]" disabled={!editable} value={ob} onChange={(e) => setObs(e.target.value)} /></div>
+          <label className="block sm:col-span-2"><span className="label">Observations</span><textarea className="input min-h-[80px]" disabled={!editable} value={ob} onChange={(e) => setObs(e.target.value)} /></label>
         </div>
         {editable && <div className="mt-3 flex justify-end"><Button variant="primary" loading={busy} onClick={save}>{online ? 'Save report' : 'Save on device'}</Button></div>}
       </Card>
@@ -355,8 +355,8 @@ export function SurveyPanel({ data }: PanelProps) {
       </Card>
       {editable && (
         <Card title="Submit for review">
-          <label className="label">Attestation *</label>
-          <input className="input" placeholder="I confirm these measurements and photographs were taken on site by me." value={attest} onChange={(e) => setAttest(e.target.value)} />
+          <label className="label" htmlFor="sv-attest">Attestation *</label>
+          <input id="sv-attest" className="input" placeholder="I confirm these measurements and photographs were taken on site by me." value={attest} onChange={(e) => setAttest(e.target.value)} />
           <p className="mt-1 text-xs text-slate-500">The survey is a technical record for estimation. It is not a statutory safety or compliance certification.</p>
           <div className="mt-3 flex justify-end"><Button variant="primary" disabled={!online || !attest.trim()} loading={busy} onClick={submit}>Submit survey</Button></div>
         </Card>

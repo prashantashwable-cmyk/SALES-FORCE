@@ -154,13 +154,13 @@ function PartnerDocDialog({ partnerId, onClose }: { partnerId: string; onClose: 
     <Modal title="Add registration document" open onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!f.docType || !file} onClick={save}>Submit</Button></>}>
       <div className="space-y-3">
         <ErrorBox error={err} />
-        <div><label className="label">Document type *</label><select className="input" value={f.docType} onChange={(e) => setF({ ...f, docType: e.target.value })}><option value="">Select…</option>{(meta.data?.picklists.partner_document_type ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+        <label className="block"><span className="label">Document type *</span><select className="input" value={f.docType} onChange={(e) => setF({ ...f, docType: e.target.value })}><option value="">Select…</option>{(meta.data?.picklists.partner_document_type ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
         <div className="grid grid-cols-3 gap-3">
-          <div><label className="label">Reference no.</label><input className="input" value={f.referenceNumber} onChange={(e) => setF({ ...f, referenceNumber: e.target.value })} /></div>
-          <div><label className="label">Issued on</label><input type="date" className="input" value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></div>
-          <div><label className="label">Expires on</label><input type="date" className="input" value={f.expiresOn} onChange={(e) => setF({ ...f, expiresOn: e.target.value })} /></div>
+          <label className="block"><span className="label">Reference no.</span><input className="input" value={f.referenceNumber} onChange={(e) => setF({ ...f, referenceNumber: e.target.value })} /></label>
+          <label className="block"><span className="label">Issued on</span><input type="date" className="input" value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></label>
+          <label className="block"><span className="label">Expires on</span><input type="date" className="input" value={f.expiresOn} onChange={(e) => setF({ ...f, expiresOn: e.target.value })} /></label>
         </div>
-        <div><label className="label">File (PDF or image) *</label><input type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+        <label className="block"><span className="label">File (PDF or image) *</span><input type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
         <p className="text-xs text-slate-500">An authorised AIEC reviewer verifies each document before it counts toward eligibility.</p>
       </div>
     </Modal>
@@ -182,7 +182,7 @@ function DocReviewDialog({ doc, onClose }: { doc: any; onClose: () => void }) {
         <ErrorBox error={err} />
         <KeyValues cols={2} items={[{ label: 'Type', value: humanize(doc.docType) }, { label: 'Reference', value: doc.referenceNumber }, { label: 'Issued', value: fmtDate(doc.issuedOn) }, { label: 'Expires', value: fmtDate(doc.expiresOn) }]} />
         {doc.documentId ? <Notice>Open the file from the partner’s Documents tab and check it against the issuing authority before verifying.</Notice> : <Notice tone="warning">No file is attached to this entry.</Notice>}
-        <div><label className="label">Remarks</label><textarea className="input" value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
+        <label className="block"><span className="label">Remarks</span><textarea className="input" value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label>
       </div>
     </Modal>
   );
@@ -206,10 +206,10 @@ function PartnerUserDialog({ partnerId, onClose }: { partnerId: string; onClose:
         <div className="space-y-3">
           <ErrorBox error={err} />
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">Name *</label><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-            <div><label className="label">Email *</label><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
-            <div><label className="label">Phone</label><input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
-            <div><label className="label">Role</label><select className="input" value={f.partnerRole} onChange={(e) => setF({ ...f, partnerRole: e.target.value })}><option value="technician">Technician / installation staff</option><option value="admin">Partner company admin</option></select></div>
+            <label className="block"><span className="label">Name *</span><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+            <label className="block"><span className="label">Email *</span><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+            <label className="block"><span className="label">Phone</span><input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+            <label className="block"><span className="label">Role</span><select className="input" value={f.partnerRole} onChange={(e) => setF({ ...f, partnerRole: e.target.value })}><option value="technician">Technician / installation staff</option><option value="admin">Partner company admin</option></select></label>
           </div>
         </div>
       )}
@@ -288,20 +288,20 @@ function ProposalSubmitForm({ proposal }: { proposal: any }) {
       await qc.invalidateQueries(); toast('success', 'Proposal submitted to AIEC');
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
-  const I = (k: keyof typeof f, label: string, type = 'text') => <div><label className="label">{label}</label><input className="input" type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>;
+  const I = (k: keyof typeof f, label: string, type = 'text') => <label className="block"><span className="label">{label}</span><input className="input" type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
   return (
     <Card title="Submit your proposal">
       <div className="space-y-3">
         <ErrorBox error={err} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div><label className="label">Price excl. tax (₹) *</label><input className="input tabular-nums" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div>
+          <label className="block"><span className="label">Price excl. tax (₹) *</span><input className="input tabular-nums" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
           {I('deliveryWeeks', 'Delivery (weeks) *', 'number')}{I('installationWeeks', 'Installation (weeks) *', 'number')}{I('warrantyMonths', 'Warranty (months) *', 'number')}
           {I('validUntil', 'Valid until *', 'date')}
         </div>
-        <div><label className="label">Scope of work *</label><textarea className="input min-h-[90px]" value={f.scopeOfWork} onChange={(e) => setF({ ...f, scopeOfWork: e.target.value })} /></div>
+        <label className="block"><span className="label">Scope of work *</span><textarea className="input min-h-[90px]" value={f.scopeOfWork} onChange={(e) => setF({ ...f, scopeOfWork: e.target.value })} /></label>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div><label className="label">Exclusions</label><textarea className="input" value={f.exclusions} onChange={(e) => setF({ ...f, exclusions: e.target.value })} /></div>
-          <div><label className="label">Terms</label><textarea className="input" value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} /></div>
+          <label className="block"><span className="label">Exclusions</span><textarea className="input" value={f.exclusions} onChange={(e) => setF({ ...f, exclusions: e.target.value })} /></label>
+          <label className="block"><span className="label">Terms</span><textarea className="input" value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} /></label>
         </div>
         <div>
           <div className="label">Payment milestones (must total 100%)</div>

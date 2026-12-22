@@ -67,6 +67,8 @@ export async function loadSample() {
     ['executive', 'Demo Executive', 'executive'], ['sales_manager', 'Demo Sales Manager', 'salesmanager'], ['sales_rep', 'Demo Sales Rep', 'salesrep'],
     ['surveyor', 'Demo Surveyor', 'surveyor'], ['estimator', 'Demo Estimator', 'estimator'], ['project_manager', 'Demo Project Manager', 'pm'],
     ['qa_inspector', 'Demo QA Inspector', 'qa'], ['finance_manager', 'Demo Finance Manager', 'finance'], ['service_manager', 'Demo Service Manager', 'service'],
+    // Second holders of the roles that approve each other's requests (nobody approves their own).
+    ['sales_manager', 'Demo Regional Sales Manager', 'salesmanager2'], ['finance_manager', 'Demo Accounts Manager', 'finance2'],
   ];
   const ids: Record<string, string> = {};
   for (const [role, name, local] of staff) {

@@ -198,6 +198,11 @@ describe('Journey 2: licensed partner onboarding, proposal and selection', () =>
     const brief = expectOk(await c.padmin.get(`/api/proposals/${id.proposalId}/brief`), 'brief');
     expect(JSON.stringify(brief)).not.toContain('9822001100');
     expect(JSON.stringify(brief)).not.toContain('Shree Residency');
+    // Reference labels must not leak customer identity either (e.g. "OPP-… · <customer>").
+    const rec = expectOk(await c.padmin.get(`/api/records/partner_proposal/${id.proposalId}`), 'proposal as partner');
+    expect(JSON.stringify(rec)).not.toContain('Shree Residency');
+    const lst = expectOk(await c.padmin.get('/api/records/partner_proposal'), 'proposals as partner');
+    expect(JSON.stringify(lst)).not.toContain('Shree Residency');
     const leadPeek = await c.padmin.get(`/api/records/lead/${id.lead.id}`);
     expect([403, 404]).toContain(leadPeek.status);
   });
@@ -225,6 +230,12 @@ describe('Journey 2: licensed partner onboarding, proposal and selection', () =>
     const pending = list.rows.find((r: any) => r.status === 'pending');
     const selfApprove = await c.sm.post(`/api/approvals/${pending.id}/decide`, { decision: 'approved', comment: 'self' });
     expect(selfApprove.status).toBe(403);
+    // …and it is not in their queue or dashboard count, while the other sales manager sees it
+    const mine = expectOk(await c.sm.get('/api/approvals/pending'), 'sm queue');
+    expect(mine.rows.map((r: any) => r.id)).not.toContain(pending.id);
+    const theirs = expectOk(await c.sm2.get('/api/approvals/pending'), 'sm2 queue');
+    expect(theirs.rows.map((r: any) => r.id)).toContain(pending.id);
+    expect(expectOk(await c.sm.get('/api/dashboard'), 'sm dash').myWork.approvalsWaiting).toBe(0);
     await approveChain('partner_proposal', id.proposalId, [c.sm2, c.ex]);
     const prop = expectOk(await c.sm.get(`/api/records/partner_proposal/${id.proposalId}`), 'proposal');
     expect(prop.record.status).toBe('selected');

@@ -276,6 +276,8 @@ export async function coreRoutes(app: FastifyInstance) {
     if (a.kind !== 'internal') return { rows: [], refs: {} };
     const rows = await db.select().from(s.approvalRequests).where(and(
       eq(s.approvalRequests.orgId, a.orgId), eq(s.approvalRequests.status, 'pending'),
+      // Segregation of duties: your own requests are not in your queue (you cannot decide them).
+      sql`${s.approvalRequests.requestedBy} is distinct from ${a.userId}`,
       a.roles.includes('super_admin') ? undefined : sql`(${s.approvalRequests.levels} -> ${s.approvalRequests.currentLevel} ->> 'role') in (${sql.join((a.roles.length ? a.roles : ['__none__']).map((r) => sql`${r}`), sql`, `)})`,
     )).orderBy(asc(s.approvalRequests.requestedAt));
     return { rows, refs: await resolveRefs(db, a, rows) };
